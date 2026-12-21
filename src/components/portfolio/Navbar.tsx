@@ -1,195 +1,229 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 
 const navItems = [
-  { label: "About", href: "#about", icon: "person" },
-  { label: "Assistant", href: "#assistant", icon: "smart_toy" },
-  { label: "Experience", href: "#experience", icon: "timeline" },
-  { label: "Projects", href: "#projects", icon: "code_blocks" },
-  { label: "Skills", href: "#skills", icon: "memory" },
-  { label: "Contact", href: "#contact", icon: "mail" },
+  { label: "About", href: "#about" },
+  { label: "Assistant", href: "#assistant" },
+  { label: "Experience", href: "#experience" },
+  { label: "Projects", href: "#projects" },
+  { label: "Skills", href: "#skills" },
+  { label: "Contact", href: "#contact" },
 ];
 
 interface NavbarProps {
   name: string;
-  title: string;
+  title?: string;
 }
 
-export default function Navbar({ name, title }: NavbarProps) {
+export default function Navbar({ name }: NavbarProps) {
   const [active, setActive] = useState("about");
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const initials = name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 20);
-      // update active section
+      setScrolled(window.scrollY > 32);
       const sections = navItems.map((n) => n.href.slice(1));
       for (const id of [...sections].reverse()) {
         const el = document.getElementById(id);
-        if (el && window.scrollY >= el.offsetTop - 120) {
+        if (el && window.scrollY >= el.offsetTop - 160) {
           setActive(id);
           break;
         }
       }
     };
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
   return (
     <>
-      {/* ── Desktop / Mobile Top Header ── */}
       <motion.header
-        className="sticky top-0 z-50"
-        initial={{ y: -80, opacity: 0 }}
+        className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+        initial={{ y: -40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
         style={{
-          background: scrolled ? "rgba(20,19,18,0.92)" : "rgba(20,19,18,0.75)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
-          borderBottom: "1px solid rgba(86,66,57,0.2)",
-          boxShadow: scrolled ? "0 8px 32px -8px rgba(0,0,0,0.6)" : undefined,
+          background:
+            scrolled || menuOpen
+              ? "rgba(12, 11, 10, 0.88)"
+              : "rgba(12, 11, 10, 0)",
+          backdropFilter: scrolled || menuOpen ? "blur(16px)" : undefined,
+          WebkitBackdropFilter:
+            scrolled || menuOpen ? "blur(16px)" : undefined,
+          borderBottom:
+            scrolled || menuOpen
+              ? "1px solid rgba(255, 255, 255, 0.08)"
+              : "1px solid transparent",
         }}
       >
-        <div className="w-full max-w-7xl mx-auto px-5 md:px-12 py-3 flex items-center justify-between">
-          {/* Brand */}
-          <a href="#about" className="flex items-center gap-3 group">
+        <div className="w-full max-w-[1380px] mx-auto px-5 md:px-10 lg:px-14 h-[72px] md:h-[82px] flex items-center justify-between">
+          {/* Brand Logo */}
+          <a
+            href="#about"
+            onClick={() => {
+              setActive("about");
+              setMenuOpen(false);
+            }}
+            aria-label={name}
+            className="flex items-center shrink-0 rounded-md overflow-hidden ring-1 ring-white/10 transition-transform duration-200 hover:scale-105"
+          >
             <Image
               src="/logo.png"
-              alt="Logo"
-              width={36}
-              height={36}
-              className="rounded-lg flex items-center justify-center font-bold text-sm transition-all duration-200"
-              style={{
-                background: "#2b2a28",
-                border: "1px solid rgba(86,66,57,0.4)",
-                color: "#ff8a4c",
-                fontFamily: "var(--font-jetbrains-mono), monospace",
-              }}
+              alt={`${name} logo`}
+              width={44}
+              height={44}
+              className="w-10 h-10 md:w-11 md:h-11 object-cover"
+              priority
             />
-            <div className="flex flex-col">
-              <span
-                className="font-semibold text-sm leading-none"
-                style={{ color: "#e6e1df" }}
-              >
-                {name.toUpperCase()}
-              </span>
-              <span
-                className="text-[10px] mt-0.5 tracking-wider"
-                style={{
-                  color: "#a58b80",
-                  fontFamily: "var(--font-jetbrains-mono), monospace",
-                }}
-              >
-                {title}
-              </span>
-            </div>
           </a>
 
-          {/* Desktop Nav Pills */}
+          {/* Desktop Center Nav */}
           <nav
-            className="hidden md:flex items-center gap-1 px-3 py-1.5 rounded-full"
-            style={{
-              background: "rgba(15,14,13,0.7)",
-              border: "1px solid rgba(86,66,57,0.2)",
-            }}
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-7 lg:gap-10"
           >
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setActive(item.href.slice(1))}
-                className="px-3 py-1 rounded-full text-xs font-medium transition-all duration-200"
-                style={{
-                  fontFamily: "var(--font-jetbrains-mono), monospace",
-                  color: active === item.href.slice(1) ? "#ff8a4c" : "#cdc5be",
-                  background:
-                    active === item.href.slice(1)
-                      ? "rgba(255,138,76,0.1)"
-                      : "transparent",
-                  borderBottom:
-                    active === item.href.slice(1)
-                      ? "1px solid rgba(255,138,76,0.5)"
-                      : "1px solid transparent",
-                }}
-              >
-                {item.label}
-              </a>
-            ))}
+            {navItems.map((item) => {
+              const id = item.href.slice(1);
+              const isActive = active === id;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setActive(id)}
+                  className="relative py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] transition-colors duration-200"
+                  style={{
+                    fontFamily: "var(--font-jetbrains-mono), monospace",
+                    color: isActive ? "#f4f1ee" : "#b8afa7",
+                  }}
+                >
+                  <span className="hover:text-[#f4f1ee] transition-colors">
+                    {item.label}
+                  </span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] rounded-full"
+                      style={{ backgroundColor: "#f27d42" }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
+                      }}
+                    />
+                  )}
+                </a>
+              );
+            })}
           </nav>
 
-          {/* Desktop CTA */}
+          {/* Desktop Right CTA */}
           <a
             href="#contact"
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold transition-all duration-150 glow-orange"
+            className="hidden md:inline-flex items-center justify-center px-6 py-2.5 rounded-full text-[11px] font-medium uppercase tracking-[0.15em] transition-all duration-200 hover:bg-[#f27d42]/15 hover:border-[#f27d42]"
             style={{
-              background: "#ff8a4c",
-              color: "#141312",
+              fontFamily: "var(--font-jetbrains-mono), monospace",
+              color: "#f4f1ee",
+              border: "1px solid rgba(242, 125, 66, 0.65)",
+              background: "rgba(12, 11, 10, 0.25)",
             }}
           >
             {`Let's Talk`}
-            <span className="material-symbols-outlined text-[14px]">
-              arrow_outward
-            </span>
           </a>
-        </div>
-      </motion.header>
 
-      {/* ── Mobile Bottom Tab Bar ── */}
-      <div
-        className="fixed bottom-0 left-0 w-full z-50 md:hidden flex justify-around items-center px-2 py-1 no-scrollbar"
-        style={{
-          background: "rgba(33,31,30,0.92)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
-          borderTop: "1px solid rgba(86,66,57,0.25)",
-          boxShadow: "0 -12px 32px -8px rgba(0,0,0,0.65)",
-        }}
-      >
-        {navItems.map((item) => {
-          const isActive = active === item.href.slice(1);
-          return (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => setActive(item.href.slice(1))}
-              className="flex flex-col items-center justify-center py-1 px-2 active:scale-90 transition-transform duration-150"
+          {/* Mobile Menu Button */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            className="md:hidden w-12 h-12 rounded-full flex flex-col items-center justify-center gap-[5px] transition-colors duration-200 border border-white/25 bg-black/20 backdrop-blur-sm active:scale-95"
+          >
+            <span
+              className="block w-5 h-[1.5px] bg-[#f4f1ee] rounded-full transition-transform duration-200"
+              style={{
+                transform: menuOpen
+                  ? "translateY(3.25px) rotate(45deg)"
+                  : undefined,
+              }}
+            />
+            <span
+              className="block w-5 h-[1.5px] bg-[#f4f1ee] rounded-full transition-transform duration-200"
+              style={{
+                transform: menuOpen
+                  ? "translateY(-3.25px) rotate(-45deg)"
+                  : undefined,
+              }}
+            />
+          </button>
+        </div>
+
+        {/* Mobile Dropdown Menu */}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.nav
+              aria-label="Mobile navigation"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="md:hidden overflow-hidden border-t border-white/10"
+              style={{ background: "rgba(12, 11, 10, 0.96)" }}
             >
-              <span
-                className="material-symbols-outlined text-xl mb-0.5 transition-colors"
-                style={{
-                  color: isActive ? "#ff8a4c" : "#a58b80",
-                  fontVariationSettings: isActive
-                    ? "'FILL' 1, 'wght' 500"
-                    : "'FILL' 0, 'wght' 400",
-                }}
-              >
-                {item.icon}
-              </span>
-              <span
-                className="text-[9px] font-medium transition-colors"
-                style={{
-                  color: isActive ? "#ff8a4c" : "#a58b80",
-                  fontFamily: "var(--font-jetbrains-mono), monospace",
-                }}
-              >
-                {item.label}
-              </span>
-            </a>
-          );
-        })}
-      </div>
+              <div className="px-6 py-5 flex flex-col gap-1">
+                {navItems.map((item) => {
+                  const id = item.href.slice(1);
+                  const isActive = active === id;
+                  return (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => {
+                        setActive(id);
+                        setMenuOpen(false);
+                      }}
+                      className="py-3 px-2 flex items-center justify-between text-xs uppercase tracking-[0.18em] border-b border-white/5 transition-colors"
+                      style={{
+                        fontFamily: "var(--font-jetbrains-mono), monospace",
+                        color: isActive ? "#f27d42" : "#e6e1df",
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      {isActive && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#f27d42]" />
+                      )}
+                    </a>
+                  );
+                })}
+                <a
+                  href="#contact"
+                  onClick={() => setMenuOpen(false)}
+                  className="mt-4 py-3 rounded-full text-center text-sm font-semibold transition-colors"
+                  style={{
+                    background: "#f27d42",
+                    color: "#141312",
+                  }}
+                >
+                  {`Let's Talk`}
+                </a>
+              </div>
+            </motion.nav>
+          )}
+        </AnimatePresence>
+      </motion.header>
     </>
   );
 }

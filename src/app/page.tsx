@@ -22,7 +22,7 @@ export default function App() {
 
       <Navbar name={profile.name} title={profile.title} />
 
-      <main className="flex-1 pb-16 md:pb-0">
+      <main className="flex-1">
         <HeroSection
           name={profile.name}
           title={profile.title}

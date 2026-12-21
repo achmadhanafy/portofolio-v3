@@ -6,31 +6,34 @@ import { motion, useScroll, useTransform } from "framer-motion";
 
 interface HeroSectionProps {
   name: string;
-  title: string;
-  about: string;
+  title?: string;
+  about?: string;
   profileImg: string;
   github: string;
   linkedin: string;
-  contact: {
+  contact?: {
     location: string;
     email: string;
   };
 }
 
 const ANIM = (delay = 0) => ({
-  initial: { opacity: 0, y: 32 },
+  initial: { opacity: 0, y: 24 },
   animate: { opacity: 1, y: 0 },
   transition: { delay, duration: 0.6, ease: "easeOut" as const },
 });
 
+const STATS = [
+  { label: "4+ Yrs Exp", sub: "Mobile & Web" },
+  { label: "Multi-platform", sub: "iOS, Android, Web" },
+  { label: "React Native", sub: "Flutter · Swift · Next.js" },
+];
+
 export default function HeroSection({
   name,
-  title,
-  about,
   profileImg,
   github,
   linkedin,
-  contact,
 }: HeroSectionProps) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
@@ -38,325 +41,259 @@ export default function HeroSection({
     offset: ["start start", "end start"],
   });
 
-  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "35%"]);
-  const textY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
-  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "-12%"]);
-  const opacityVal = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-
-  const initials = name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "14%"]);
+  const contentY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
 
   return (
     <section
       ref={ref}
       id="about"
-      className="relative min-h-[90vh] flex items-center overflow-hidden border-b"
-      style={{ borderColor: "rgba(86,66,57,0.2)" }}
+      className="relative min-h-[100svh] md:min-h-screen w-full flex flex-col justify-end overflow-hidden"
+      style={{ backgroundColor: "#060505" }}
     >
-      {/* ── Parallax Atmospheric Background ── */}
+      {/* ── Centered Portrait Backdrop ── */}
       <motion.div
-        className="absolute inset-0 pointer-events-none"
-        style={{ y: bgY }}
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        style={{ y: imgY }}
       >
+        {/* Mobile portrait framing: zoomed slightly with orange arc above head & AH logo on right */}
+        <div className="md:hidden absolute left-1/2 -translate-x-[47%] top-[18px] w-[150vw] max-w-[680px] aspect-square">
+          <Image
+            src={profileImg}
+            alt={name}
+            fill
+            sizes="(max-width: 767px) 150vw, 100vw"
+            className="object-cover"
+            priority
+            unoptimized
+          />
+        </div>
+
+        {/* Desktop portrait framing: centered ring extending from top edge behind headline */}
+        <div
+          className="hidden md:block absolute left-1/2 -translate-x-1/2 -top-[10%] lg:-top-[12%] h-[118%] aspect-square max-w-none"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to right, transparent 0%, black 14%, black 86%, transparent 100%)",
+          }}
+        >
+          <Image
+            src={profileImg}
+            alt={name}
+            fill
+            sizes="(min-width: 768px) 118vh, 100vw"
+            className="object-cover object-center"
+            priority
+            unoptimized
+          />
+        </div>
+
+        {/* Subtle warm center-right ambient glow */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(circle at 72% 28%, rgba(255,138,76,0.18) 0%, rgba(255,110,30,0.06) 35%, transparent 65%), radial-gradient(circle at 20% 48%, rgba(255,182,147,0.07) 0%, transparent 50%)",
+              "radial-gradient(ellipse 60% 45% at 50% 38%, rgba(242,125,66,0.08) 0%, transparent 70%)",
           }}
         />
-        <svg
-          className="absolute inset-0 w-full h-full opacity-60"
-          xmlns="http://www.w3.org/2000/svg"
-          preserveAspectRatio="none"
-          viewBox="0 0 1440 800"
-        >
-          <defs>
-            <linearGradient
-              id="heroStreak1"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="100%"
-            >
-              <stop offset="0%" stopColor="#ff8a4c" stopOpacity="0" />
-              <stop offset="50%" stopColor="#ffb693" stopOpacity="0.7" />
-              <stop offset="100%" stopColor="#ff5600" stopOpacity="0" />
-            </linearGradient>
-            <filter id="heroGlow">
-              <feGaussianBlur stdDeviation="12" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-          <path
-            d="M 400 -50 C 750 200, 1100 150, 1500 500"
-            fill="none"
-            stroke="url(#heroStreak1)"
-            strokeWidth="2"
-            filter="url(#heroGlow)"
-          />
-          <path
-            d="M 700 120 C 920 260, 1150 280, 1450 350"
-            fill="none"
-            stroke="#ffb693"
-            strokeWidth="1"
-            opacity="0.4"
-          />
-          <circle cx="1050" cy="280" r="2" fill="#ffdbcb" opacity="0.8" />
-          <circle cx="1160" cy="340" r="2.5" fill="#ff8a4c" opacity="0.5" />
-        </svg>
+
+        {/* Top scrim for navbar readability */}
+        <div
+          className="absolute inset-x-0 top-0 h-32 md:h-40"
+          style={{
+            background:
+              "linear-gradient(to bottom, rgba(6,5,5,0.62) 0%, rgba(6,5,5,0.18) 55%, transparent 100%)",
+          }}
+        />
+
+        {/* Side vignette on desktop for seamless edges on ultra-wide displays */}
+        <div
+          className="hidden md:block absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to right, #060505 0%, rgba(6,5,5,0.35) 14%, transparent 30%, transparent 70%, rgba(6,5,5,0.35) 86%, #060505 100%)",
+          }}
+        />
+
+        {/* Bottom dark scrim behind headline, CTAs, and stats cards */}
+        <div
+          className="absolute inset-0 md:hidden"
+          style={{
+            background:
+              "linear-gradient(to bottom, transparent 0%, transparent 34%, rgba(6,5,5,0.42) 48%, rgba(8,7,6,0.82) 66%, #090807 82%, #141312 100%)",
+          }}
+        />
+        <div
+          className="hidden md:block absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to bottom, transparent 0%, transparent 42%, rgba(8,7,6,0.42) 56%, rgba(9,8,7,0.84) 74%, #0b0a09 90%, #141312 100%)",
+          }}
+        />
       </motion.div>
 
-      {/* ── Main Content ── */}
+      {/* ── Foreground Hero Content ── */}
       <motion.div
-        className="relative z-10 w-full max-w-7xl mx-auto px-5 md:px-12 py-20 md:py-24"
-        style={{ y: textY, opacity: opacityVal }}
+        className="relative z-10 w-full max-w-[1380px] mx-auto px-5 md:px-10 lg:px-14 pt-64 sm:pt-72 md:pt-48 pb-6 md:pb-8 flex flex-col gap-6 md:gap-10 lg:gap-12"
+        style={{ y: contentY, opacity: contentOpacity }}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 md:gap-16 items-center">
-          {/* Left: Bio */}
-          <div className="lg:col-span-7 flex flex-col gap-6">
-            {/* Location chip */}
-            <motion.div
-              {...ANIM(0)}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full w-fit"
+        {/* Center / Mobile-left copy & CTAs */}
+        <div className="flex flex-col items-start md:items-center text-left md:text-center">
+          {/* Open to work badge */}
+          <motion.div
+            {...ANIM(0)}
+            className="inline-flex items-center gap-2 mb-4 md:mb-5"
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: "#f27d42" }}
+            />
+            <span
+              className="text-[11px] font-medium uppercase tracking-[0.22em]"
               style={{
-                background: "#211f1e",
-                border: "1px solid rgba(86,66,57,0.35)",
+                color: "#c7b3a5",
+                fontFamily: "var(--font-jetbrains-mono), monospace",
               }}
             >
-              <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">
-                location_on
+              Open to work
+            </span>
+          </motion.div>
+
+          {/* Headline */}
+          <motion.h1
+            {...ANIM(0.1)}
+            className="text-[40px] sm:text-[50px] md:text-[62px] lg:text-[72px] xl:text-[80px] font-extrabold leading-[1.03] tracking-[-0.035em]"
+          >
+            <span className="block" style={{ color: "#f4f1ee" }}>
+              Building <br className="md:hidden" />
+              remarkable apps
+            </span>
+            <span className="block mt-1 md:mt-0" style={{ color: "#f27d42" }}>
+              for mobile &amp; web.
+            </span>
+          </motion.h1>
+
+          {/* Subtitle */}
+          <motion.p
+            {...ANIM(0.2)}
+            className="mt-4 md:mt-6 text-[15px] md:text-[16px] leading-[1.6] max-w-[340px] md:max-w-[600px]"
+            style={{ color: "#cfc8c1" }}
+          >
+            <span className="md:hidden">
+              Frontend and mobile developer in Bogor, Indonesia, shipping apps
+              from first idea to the stores.
+            </span>
+            <span className="hidden md:inline">
+              Frontend and mobile developer in Bogor, Indonesia. I ship React
+              Native, Flutter, Swift and Next.js apps from first idea to the
+              stores.
+            </span>
+          </motion.p>
+
+          {/* CTAs & Social Links */}
+          <motion.div
+            {...ANIM(0.3)}
+            className="mt-6 md:mt-8 w-full md:w-auto flex flex-wrap items-center justify-start md:justify-center gap-3 md:gap-4"
+          >
+            <a
+              href="#projects"
+              className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 px-6 md:px-7 py-3.5 md:py-3 rounded-full text-[14px] md:text-[13px] font-semibold transition-all duration-200 hover:brightness-110 active:scale-[0.98]"
+              style={{
+                backgroundColor: "#f27d42",
+                color: "#141312",
+              }}
+            >
+              <span>View projects</span>
+              <span className="hidden md:inline" aria-hidden="true">
+                →
               </span>
-              <span
-                className="text-xs text-[#cdc5be]"
-                style={{ fontFamily: "var(--font-jetbrains-mono),monospace" }}
-              >
-                {contact.location}
-              </span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span
-                className="text-[10px] text-[#a58b80]"
-                style={{ fontFamily: "var(--font-jetbrains-mono),monospace" }}
-              >
-                Available
-              </span>
-            </motion.div>
+            </a>
 
-            {/* Headline */}
-            <motion.h1
-              {...ANIM(0.12)}
-              className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-none"
-              style={{ color: "#e6e1df", letterSpacing: "-0.03em" }}
+            <a
+              href="#contact"
+              className="flex-1 md:flex-none inline-flex items-center justify-center px-6 md:px-7 py-3.5 md:py-3 rounded-full text-[14px] md:text-[13px] font-semibold transition-all duration-200 hover:bg-white/10 active:scale-[0.98]"
+              style={{
+                color: "#f4f1ee",
+                backgroundColor: "rgba(12, 11, 10, 0.55)",
+                border: "1px solid rgba(255, 255, 255, 0.22)",
+                backdropFilter: "blur(8px)",
+                WebkitBackdropFilter: "blur(8px)",
+              }}
             >
-              Building{" "}
-              <span
-                className="underline decoration-[#ff8a4c]/30 underline-offset-8"
-                style={{ color: "#ff8a4c" }}
-              >
-                remarkable
-              </span>{" "}
-              apps for mobile &amp; web.
-            </motion.h1>
+              {`Let's Talk`}
+            </a>
 
-            {/* About */}
-            <motion.p
-              {...ANIM(0.24)}
-              className="text-base leading-relaxed max-w-2xl"
-              style={{ color: "#cdc5be" }}
-            >
-              {about}
-            </motion.p>
-
-            {/* Badges */}
-            <motion.div
-              {...ANIM(0.36)}
-              className="grid grid-cols-2 sm:grid-cols-3 gap-3"
-            >
-              {[
-                { label: "4+ Yrs Exp", sub: "Mobile & Web" },
-                { label: "Multi-platform", sub: "iOS, Android, Web" },
-                { label: "React Native", sub: "Flutter · Swift · Next.js" },
-              ].map((b) => (
-                <div
-                  key={b.label}
-                  className="p-3 rounded-lg flex flex-col"
-                  style={{
-                    background: "#211f1e",
-                    border: "1px solid rgba(86,66,57,0.3)",
-                  }}
-                >
-                  <span
-                    className="text-xs font-semibold"
-                    style={{
-                      color: "#ff8a4c",
-                      fontFamily: "var(--font-jetbrains-mono),monospace",
-                    }}
-                  >
-                    {b.label}
-                  </span>
-                  <span
-                    className="text-[10px] mt-1"
-                    style={{
-                      color: "#a58b80",
-                      fontFamily: "var(--font-jetbrains-mono),monospace",
-                    }}
-                  >
-                    {b.sub}
-                  </span>
-                </div>
-              ))}
-            </motion.div>
-
-            {/* CTAs */}
-            <motion.div
-              {...ANIM(0.48)}
-              className="flex flex-wrap items-center gap-3 pt-2"
-            >
+            <div className="hidden md:flex items-center gap-5 ml-3">
               <a
-                href="#experience"
-                className="px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-1.5"
+                href={github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors duration-200 hover:text-[#f27d42]"
                 style={{
-                  border: "1px solid rgba(86,66,57,0.4)",
-                  color: "#cdc5be",
+                  color: "#c2b9b0",
+                  fontFamily: "var(--font-jetbrains-mono), monospace",
                 }}
               >
-                View Experience
-                <span className="material-symbols-outlined text-[14px]">
-                  arrow_downward
-                </span>
+                <span>GitHub</span>
+                <span aria-hidden="true">↗</span>
               </a>
-
-              <div className="flex items-center gap-2">
-                {/* GitHub */}
-                <a
-                  href={github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="GitHub"
-                  className="w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 hover:border-[#ff8a4c] hover:text-[#ff8a4c]"
-                  style={{
-                    background: "#211f1e",
-                    border: "1px solid rgba(86,66,57,0.4)",
-                    color: "#cdc5be",
-                  }}
-                >
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                    <path
-                      fillRule="evenodd"
-                      clipRule="evenodd"
-                      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-                    />
-                  </svg>
-                </a>
-                {/* LinkedIn */}
-                <a
-                  href={linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                  className="w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 hover:border-[#ff8a4c] hover:text-[#ff8a4c]"
-                  style={{
-                    background: "#211f1e",
-                    border: "1px solid rgba(86,66,57,0.4)",
-                    color: "#cdc5be",
-                  }}
-                >
-                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.53 1.53 0 1 0 0-3.06 1.53 1.53 0 0 0 0 3.06m1.4 9.74v-8.37H5.06v8.37h2.8z" />
-                  </svg>
-                </a>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Right: Profile card with parallax */}
-          <motion.div
-            className="lg:col-span-5"
-            style={{ y: imgY }}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.3, duration: 0.7, ease: "easeOut" }}
-          >
-            <div
-              className="relative rounded-xl overflow-hidden group transition-all duration-300"
-              style={{
-                background: "#211f1e",
-                border: "1px solid rgba(86,66,57,0.4)",
-              }}
-            >
-              <div className="relative w-full aspect-square overflow-hidden">
-                <Image
-                  src={profileImg}
-                  alt={name}
-                  fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  priority
-                  unoptimized
-                />
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(to top, #211f1e 0%, transparent 50%)",
-                    opacity: 0.85,
-                  }}
-                />
-              </div>
-
-              <div className="p-4 flex flex-col gap-1">
-                <div className="flex items-center justify-between">
-                  <span
-                    className="font-semibold text-base"
-                    style={{ color: "#e6e1df" }}
-                  >
-                    {name}
-                  </span>
-                  <span
-                    className="px-2 py-0.5 rounded text-[10px] font-medium"
-                    style={{
-                      background: "#2b2a28",
-                      border: "1px solid rgba(86,66,57,0.3)",
-                      color: "#ff8a4c",
-                      fontFamily: "var(--font-jetbrains-mono),monospace",
-                    }}
-                  >
-                    {contact.location}
-                  </span>
-                </div>
-                <p
-                  className="text-xs"
-                  style={{
-                    color: "#cdc5be",
-                    fontFamily: "var(--font-jetbrains-mono),monospace",
-                  }}
-                >
-                  {title}
-                </p>
-                <div
-                  className="flex items-center justify-between pt-2 mt-1 text-[10px]"
-                  style={{
-                    borderTop: "1px solid rgba(86,66,57,0.2)",
-                    color: "#a58b80",
-                    fontFamily: "var(--font-jetbrains-mono),monospace",
-                  }}
-                >
-                  <span>React Native • Flutter • Next.js</span>
-                  <span className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Open to work
-                  </span>
-                </div>
-              </div>
+              <a
+                href={linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors duration-200 hover:text-[#f27d42]"
+                style={{
+                  color: "#c2b9b0",
+                  fontFamily: "var(--font-jetbrains-mono), monospace",
+                }}
+              >
+                <span>LinkedIn</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             </div>
           </motion.div>
         </div>
+
+        {/* Bottom 3 Stats Cards */}
+        <motion.div
+          {...ANIM(0.4)}
+          className="grid grid-cols-3 gap-2.5 md:gap-6 w-full"
+        >
+          {STATS.map((item) => (
+            <div
+              key={item.label}
+              className="rounded-xl md:rounded-2xl px-3 py-3.5 md:px-6 md:py-5 flex flex-col justify-start transition-colors duration-200 hover:border-[#f27d42]/45"
+              style={{
+                backgroundColor: "rgba(20, 19, 18, 0.72)",
+                border: "1px solid rgba(255, 255, 255, 0.12)",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
+            >
+              <span
+                className="text-[11px] sm:text-xs md:text-[14px] font-semibold leading-snug"
+                style={{
+                  color: "#f27d42",
+                  fontFamily: "var(--font-jetbrains-mono), monospace",
+                }}
+              >
+                {item.label}
+              </span>
+              <span
+                className="text-[11px] md:text-[13px] mt-1 md:mt-1.5 leading-snug"
+                style={{
+                  color: "#c2b9b0",
+                  fontFamily: "var(--font-jetbrains-mono), monospace",
+                }}
+              >
+                {item.sub}
+              </span>
+            </div>
+          ))}
+        </motion.div>
       </motion.div>
     </section>
   );
