@@ -20,12 +20,18 @@ interface NavbarProps {
 
 export default function Navbar({ name }: NavbarProps) {
   const [active, setActive] = useState("about");
-  const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 32);
+      // Stay transparent until the hero image animation has finished
+      const hero = document.getElementById("about");
+      const heroEnd = hero
+        ? hero.offsetTop + hero.offsetHeight - window.innerHeight
+        : 32;
+      setPastHero(window.scrollY >= heroEnd - 2);
+
       const sections = navItems.map((n) => n.href.slice(1));
       for (const id of [...sections].reverse()) {
         const el = document.getElementById(id);
@@ -37,7 +43,11 @@ export default function Navbar({ name }: NavbarProps) {
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -49,27 +59,26 @@ export default function Navbar({ name }: NavbarProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
+  const solid = pastHero || menuOpen;
+
   return (
     <>
       <motion.header
-        className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+        className="fixed top-0 left-0 right-0 z-50"
         initial={{ y: -40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
-        style={{
-          background:
-            scrolled || menuOpen
-              ? "rgba(12, 11, 10, 0.88)"
-              : "rgba(12, 11, 10, 0)",
-          backdropFilter: scrolled || menuOpen ? "blur(16px)" : undefined,
-          WebkitBackdropFilter:
-            scrolled || menuOpen ? "blur(16px)" : undefined,
-          borderBottom:
-            scrolled || menuOpen
-              ? "1px solid rgba(255, 255, 255, 0.08)"
-              : "1px solid transparent",
-        }}
       >
+        {/* Background layer: fades and slides in after the hero */}
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 border-b border-white/[0.08] backdrop-blur-lg"
+          style={{ backgroundColor: "rgba(12, 11, 10, 0.88)" }}
+          initial={false}
+          animate={{ opacity: solid ? 1 : 0, y: solid ? 0 : "-100%" }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
+        />
+
         <div className="w-full max-w-[1380px] mx-auto px-5 md:px-10 lg:px-14 h-[72px] md:h-[82px] flex items-center justify-between">
           {/* Brand Logo */}
           <a
