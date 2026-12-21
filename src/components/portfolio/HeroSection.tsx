@@ -114,6 +114,10 @@ function StatCard({
 // ── Frame sequence ──
 // Check that this matches your filenames exactly ("frame" vs "grame").
 const FRAME_COUNT = 100;
+
+// Mobile image height compared with screen height.
+// 1 = full height (most zoomed in), smaller = more zoomed out.
+const MOBILE_HEIGHT = 0.9;
 const frameSrc = (i: number) =>
   `/images/animate-profile/ezgif-frame-${String(i + 1).padStart(3, "0")}.webp`;
 
@@ -172,13 +176,24 @@ export default function HeroSection({
     const ratio = img.naturalWidth / img.naturalHeight;
     const isMobile = window.innerWidth < 768;
 
-    // Image height always fills the screen height, centered horizontally
-    const dh = h;
+    // Desktop: image height fills the screen.
+    // Mobile: slightly smaller and anchored to the bottom edge.
+    const dh = isMobile ? Math.max(h * MOBILE_HEIGHT, w / ratio) : h;
     const dw = dh * ratio;
     const dx = (w - dw) / 2;
-    const dy = 0;
+    const dy = h - dh;
 
     ctx.drawImage(img, dx, dy, dw, dh);
+
+    // Mobile: blend the top edge of the image into the background
+    if (isMobile && dy > 0) {
+      const fade = dh * 0.18;
+      const gradient = ctx.createLinearGradient(0, dy, 0, dy + fade);
+      gradient.addColorStop(0, "rgba(6,5,5,1)");
+      gradient.addColorStop(1, "rgba(6,5,5,0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, dy, w, fade);
+    }
 
     // Fade the left and right edges of the image into the background
     if (!isMobile) {
