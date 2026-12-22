@@ -40,14 +40,21 @@ export default function App() {
           {/* Smooth transition scrim blending HeroSection (#060505) into the 3D space */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-44 z-[1]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-56 z-[1]"
             style={{
               background:
-                "linear-gradient(to bottom, #060505 0%, rgba(6,5,5,0.45) 45%, transparent 100%)",
+                "linear-gradient(to bottom, #060505 0%, rgba(6,5,5,0.52) 45%, transparent 100%)",
             }}
           />
 
           <div className="relative z-10">
+            {/* Dedicated parallax breathing stage so the 3D particles emerge first
+                after HeroSection before ChatbotSection's content floats in */}
+            <div
+              aria-hidden="true"
+              className="h-[34svh] md:h-[42svh] w-full pointer-events-none"
+            />
+
             <ChatbotSection name={profile.name} about={profile.about} />
 
             <ExperienceSection experiences={profile.work_experience} />

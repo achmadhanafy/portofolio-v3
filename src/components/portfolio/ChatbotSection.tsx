@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import GlassTiltCard from "./GlassTiltCard";
@@ -45,6 +51,36 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | undefined>();
   const chatRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Stage 2 parallax entrance: lags behind the 3D background reveal so the
+  // particle space appears first, followed by the heading, then the glass terminal.
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "center 52%"],
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 28,
+    mass: 0.35,
+  });
+
+  // Ambient glow & SVG arc arrive slightly before the foreground content
+  const glowY = useTransform(smoothProgress, [0, 0.7], [90, 0]);
+  const glowOpacity = useTransform(smoothProgress, [0.05, 0.55], [0, 1]);
+  const arcScale = useTransform(smoothProgress, [0.05, 0.75], [0.9, 1]);
+
+  // Header enters after the 3D background has emerged
+  const headerY = useTransform(smoothProgress, [0.22, 0.78], [96, 0]);
+  const headerOpacity = useTransform(smoothProgress, [0.28, 0.72], [0, 1]);
+  const headerScale = useTransform(smoothProgress, [0.22, 0.78], [0.94, 1]);
+  const headerRotateX = useTransform(smoothProgress, [0.22, 0.78], [10, 0]);
+
+  // Glass terminal floats up right after the header
+  const cardY = useTransform(smoothProgress, [0.38, 1], [132, 0]);
+  const cardOpacity = useTransform(smoothProgress, [0.42, 0.88], [0, 1]);
+  const cardScale = useTransform(smoothProgress, [0.38, 1], [0.92, 1]);
+  const cardRotateX = useTransform(smoothProgress, [0.38, 1], [12, 0]);
 
   useEffect(() => {
     if (chatRef.current) {
@@ -128,23 +164,31 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
 
   return (
     <section
+      ref={sectionRef}
       id="assistant"
-      className="relative py-20 md:py-24 overflow-hidden border-b"
+      className="relative py-20 md:py-24 overflow-x-clip border-b perspective-3d"
       style={{
         borderColor: "rgba(255,224,204,0.08)",
       }}
     >
       {/* Ambient glow */}
-      <div
-        className="pointer-events-none absolute inset-0 z-0"
+      <motion.div
+        className="pointer-events-none absolute inset-0 z-0 will-change-transform"
         style={{
+          y: glowY,
+          opacity: glowOpacity,
           background:
-            "radial-gradient(ellipse 65% 45% at 50% 55%, rgba(255,138,76,0.13) 0%, rgba(255,138,76,0.03) 45%, transparent 70%)",
+            "radial-gradient(ellipse 65% 45% at 50% 55%, rgba(255,138,76,0.16) 0%, rgba(255,138,76,0.04) 45%, transparent 70%)",
         }}
       />
       {/* SVG arc */}
-      <svg
-        className="absolute inset-0 w-full h-full opacity-40 pointer-events-none"
+      <motion.svg
+        className="absolute inset-0 w-full h-full pointer-events-none will-change-transform"
+        style={{
+          y: glowY,
+          opacity: glowOpacity,
+          scale: arcScale,
+        }}
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="none"
         viewBox="0 0 1440 600"
@@ -170,16 +214,19 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
           fill="#ff8a4c"
           opacity="0.35"
         />
-      </svg>
+      </motion.svg>
 
       <div className="relative z-10 max-w-4xl mx-auto px-5 md:px-12">
         {/* Header */}
         <motion.div
-          className="text-center max-w-2xl mx-auto mb-12"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="text-center max-w-2xl mx-auto mb-12 will-change-transform"
+          style={{
+            y: headerY,
+            opacity: headerOpacity,
+            scale: headerScale,
+            rotateX: headerRotateX,
+            transformPerspective: 1200,
+          }}
         >
           <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
             <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">
@@ -204,15 +251,21 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
           </p>
         </motion.div>
 
-        {/* Terminal chat window */}
+        {/* Terminal chat window wrapped in scroll parallax layer so tilt hover stays independent */}
+        <motion.div
+          className="will-change-transform"
+          style={{
+            y: cardY,
+            opacity: cardOpacity,
+            scale: cardScale,
+            rotateX: cardRotateX,
+            transformPerspective: 1200,
+          }}
+        >
         <GlassTiltCard
           className="glass-card-strong rounded-2xl"
           maxTilt={2.5}
           elevate={-2}
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
         >
           {/* Title bar */}
           <div
@@ -567,6 +620,7 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
             </button>
           </form>
         </GlassTiltCard>
+        </motion.div>
       </div>
     </section>
   );

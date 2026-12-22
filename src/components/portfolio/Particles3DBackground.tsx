@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 export const HORIZONTAL_SCROLL_EVENT = "portfolio:horizontal-scroll";
 
@@ -13,230 +11,606 @@ export interface HorizontalScrollDetail {
   delta: number;
 }
 
+interface GltfAccessor {
+  bufferView: number;
+  byteOffset?: number;
+  componentType: number;
+  count: number;
+  type: string;
+  min?: number[];
+  max?: number[];
+}
+
+interface GltfBufferView {
+  buffer: number;
+  byteOffset?: number;
+  byteLength: number;
+  byteStride?: number;
+}
+
+interface GltfPrimitive {
+  attributes: Record<string, number>;
+  mode?: number;
+}
+
+interface GltfMesh {
+  primitives: GltfPrimitive[];
+}
+
+interface GltfNode {
+  children?: number[];
+  mesh?: number;
+  matrix?: number[];
+}
+
+interface GltfJson {
+  scenes?: Array<{ nodes?: number[] }>;
+  scene?: number;
+  nodes?: GltfNode[];
+  meshes?: GltfMesh[];
+  accessors?: GltfAccessor[];
+  bufferViews?: GltfBufferView[];
+}
+
+interface DrawBatch {
+  posBuffer: WebGLBuffer;
+  colBuffer: WebGLBuffer | null;
+  posOffset: number;
+  colOffset: number;
+  posStride: number;
+  colStride: number;
+  colSize: number;
+  count: number;
+  nodeMatrix: Float32Array;
+}
+
 const VERTEX_SHADER = /* glsl */ `
-  attribute vec4 color;
+  attribute vec3 aPosition;
+  attribute vec4 aColor;
+
+  uniform mat4 uProjection;
+  uniform mat4 uView;
+  uniform mat4 uModel;
   uniform float uTime;
   uniform float uPixelRatio;
   uniform float uSize;
   uniform float uScrollY;
   uniform float uScrollX;
   uniform float uVelocity;
+  uniform float uHasColor;
+
   varying vec3 vColor;
   varying float vAlpha;
 
   void main() {
-    vec3 p = position;
+    vec3 p = aPosition;
 
-    // Gentle orbital breathing and scroll-driven wave so the cloud feels alive in 3D space
+    // Smooth ambient breathing + gentle scroll-reactive wave in 3D space
     float phase = p.x * 0.35 + p.y * 0.25 + p.z * 0.3;
-    float wave = sin(uTime * 0.45 + phase) * 0.08;
-    float scrollRipple = sin(uScrollY * 6.28318 + p.y * 0.55) * 0.14;
-    float horizShear = (uScrollX - 0.5) * p.y * 0.16;
+    float s = sin(uTime * 0.42 + phase);
+    float c = cos(uTime * 0.35 + phase * 0.8);
+    float scrollRipple = sin(uScrollY * 6.28318 + p.y * 0.5) * 0.12;
+    float horizShear = (uScrollX - 0.5) * p.y * 0.14;
 
-    p.x += wave + horizShear;
-    p.y += cos(uTime * 0.38 + phase * 0.8) * 0.07;
-    p.z += scrollRipple + cos(uTime * 0.32 + p.x * 0.4) * 0.08;
+    p.x += s * 0.08 + horizShear;
+    p.y += c * 0.07;
+    p.z += scrollRipple;
 
-    // Slight radial expansion on fast scroll momentum
-    float radial = clamp(abs(uVelocity) * 0.18, 0.0, 0.22);
-    p *= (1.0 + radial);
+    // Subtle radial bloom tied to smooth damped scroll velocity
+    p *= (1.0 + clamp(uVelocity * 0.12, 0.0, 0.16));
 
-    vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-    float dist = max(-mvPosition.z, 0.8);
+    vec4 mvPosition = uView * uModel * vec4(p, 1.0);
+    float dist = max(-mvPosition.z, 0.85);
 
-    // Subtle distance twinkle
-    float twinkle = 0.78 + 0.22 * sin(uTime * 1.4 + phase * 4.0);
-    gl_PointSize = clamp((uSize * uPixelRatio * twinkle) / dist, 1.2, 7.5);
+    float twinkle = 0.80 + 0.20 * sin(uTime * 1.25 + phase * 3.5);
+    gl_PointSize = clamp((uSize * uPixelRatio * twinkle) / dist, 1.2, 6.2);
 
-    // Blend vertex color with Obsidian & Burnt Orange warm highlights
-    vec3 baseCol = color.rgb;
+    // Blend vertex color with Obsidian & Burnt Orange palette
+    vec3 baseCol = mix(vec3(0.95, 0.90, 0.86), aColor.rgb, uHasColor);
     vec3 warmAccent = vec3(1.0, 0.54, 0.30);
     vec3 softPeach = vec3(1.0, 0.76, 0.62);
     float accentMix = smoothstep(-0.35, 0.95, sin(phase * 1.7 + uScrollY * 3.14));
-    vec3 tinted = mix(baseCol * vec3(0.95, 0.90, 0.87), mix(softPeach, warmAccent, accentMix), 0.38 + 0.22 * accentMix);
+    vColor = mix(
+      baseCol * vec3(0.95, 0.90, 0.87),
+      mix(softPeach, warmAccent, accentMix),
+      0.40 + 0.22 * accentMix
+    );
 
-    vColor = tinted;
-    // Depth fade so particles behind/too close melt softly into the dark obsidian space
-    float nearFade = smoothstep(0.6, 2.2, dist);
-    float farFade = 1.0 - smoothstep(10.0, 22.0, dist);
-    vAlpha = nearFade * farFade * (0.28 + 0.28 * twinkle);
+    float nearFade = smoothstep(0.7, 2.3, dist);
+    float farFade = 1.0 - smoothstep(10.5, 26.0, dist);
+    vAlpha = nearFade * farFade * (0.42 + 0.34 * twinkle);
 
-    gl_Position = projectionMatrix * mvPosition;
+    gl_Position = uProjection * mvPosition;
   }
 `;
 
 const FRAGMENT_SHADER = /* glsl */ `
+  precision mediump float;
   varying vec3 vColor;
   varying float vAlpha;
 
   void main() {
     vec2 uv = gl_PointCoord - vec2(0.5);
-    float d = length(uv);
-    if (d > 0.5) discard;
+    float d2 = dot(uv, uv);
+    if (d2 > 0.25) discard;
 
-    // Soft glowing circular sprite with crisp core
-    float core = smoothstep(0.5, 0.02, d);
-    float glow = pow(core, 1.85);
-    gl_FragColor = vec4(vColor, vAlpha * glow);
+    // Fast quadratic radial glow (no sqrt/pow) for smooth 60/120fps scrolling
+    float core = 1.0 - d2 * 4.0;
+    float a = vAlpha * core * core;
+    gl_FragColor = vec4(vColor * a, a);
   }
 `;
 
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+// Frame-rate-independent exponential smoothing (silky at 30/60/120Hz)
+const dampFactor = (speed: number, dt: number) => 1 - Math.exp(-speed * dt);
+
+// ── Minimal column-major 4x4 matrix helpers (zero dependencies) ──
+
+function mat4Identity(): Float32Array {
+  const m = new Float32Array(16);
+  m[0] = m[5] = m[10] = m[15] = 1;
+  return m;
+}
+
+function mat4Multiply(out: Float32Array, a: Float32Array, b: Float32Array): Float32Array {
+  for (let col = 0; col < 4; col++) {
+    const b0 = b[col * 4];
+    const b1 = b[col * 4 + 1];
+    const b2 = b[col * 4 + 2];
+    const b3 = b[col * 4 + 3];
+    out[col * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+    out[col * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+    out[col * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    out[col * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return out;
+}
+
+function mat4Perspective(
+  out: Float32Array,
+  fovRad: number,
+  aspect: number,
+  near: number,
+  far: number,
+): Float32Array {
+  const f = 1 / Math.tan(fovRad / 2);
+  const nf = 1 / (near - far);
+  out.fill(0);
+  out[0] = f / Math.max(aspect, 0.001);
+  out[5] = f;
+  out[10] = (far + near) * nf;
+  out[11] = -1;
+  out[14] = 2 * far * near * nf;
+  return out;
+}
+
+function mat4LookAt(
+  out: Float32Array,
+  ex: number,
+  ey: number,
+  ez: number,
+  cx: number,
+  cy: number,
+  cz: number,
+): Float32Array {
+  let zx = ex - cx;
+  let zy = ey - cy;
+  let zz = ez - cz;
+  let len = Math.hypot(zx, zy, zz) || 1;
+  zx /= len;
+  zy /= len;
+  zz /= len;
+
+  let xx = zz;
+  let xy = 0;
+  let xz = -zx;
+  len = Math.hypot(xx, xy, xz);
+  if (len < 1e-6) {
+    xx = 1;
+    xy = 0;
+    xz = 0;
+  } else {
+    xx /= len;
+    xy /= len;
+    xz /= len;
+  }
+
+  const yx = zy * xz - zz * xy;
+  const yy = zz * xx - zx * xz;
+  const yz = zx * xy - zy * xx;
+
+  out[0] = xx;
+  out[1] = yx;
+  out[2] = zx;
+  out[3] = 0;
+  out[4] = xy;
+  out[5] = yy;
+  out[6] = zy;
+  out[7] = 0;
+  out[8] = xz;
+  out[9] = yz;
+  out[10] = zz;
+  out[11] = 0;
+  out[12] = -(xx * ex + xy * ey + xz * ez);
+  out[13] = -(yx * ex + yy * ey + yz * ez);
+  out[14] = -(zx * ex + zy * ey + zz * ez);
+  out[15] = 1;
+  return out;
+}
+
+function mat4ComposeEulerXYZ(
+  out: Float32Array,
+  tx: number,
+  ty: number,
+  tz: number,
+  rx: number,
+  ry: number,
+  rz: number,
+  scale: number,
+): Float32Array {
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+
+  out[0] = cy * cz * scale;
+  out[1] = cy * sz * scale;
+  out[2] = -sy * scale;
+  out[3] = 0;
+
+  out[4] = (sx * sy * cz - cx * sz) * scale;
+  out[5] = (sx * sy * sz + cx * cz) * scale;
+  out[6] = sx * cy * scale;
+  out[7] = 0;
+
+  out[8] = (cx * sy * cz + sx * sz) * scale;
+  out[9] = (cx * sy * sz - sx * cz) * scale;
+  out[10] = cx * cy * scale;
+  out[11] = 0;
+
+  out[12] = tx;
+  out[13] = ty;
+  out[14] = tz;
+  out[15] = 1;
+  return out;
+}
+
+function transformPoint(m: Float32Array, x: number, y: number, z: number): [number, number, number] {
+  return [
+    m[0] * x + m[4] * y + m[8] * z + m[12],
+    m[1] * x + m[5] * y + m[9] * z + m[13],
+    m[2] * x + m[6] * y + m[10] * z + m[14],
+  ];
+}
+
+function compileShader(gl: WebGLRenderingContext, type: number, src: string): WebGLShader | null {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function parseGlbPointCloud(
+  gl: WebGLRenderingContext,
+  arrayBuffer: ArrayBuffer,
+  densityRatio: number,
+): { batches: DrawBatch[]; normMatrix: Float32Array; buffers: WebGLBuffer[] } | null {
+  if (arrayBuffer.byteLength < 20) return null;
+  const view = new DataView(arrayBuffer);
+  if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2) {
+    return null;
+  }
+
+  let json: GltfJson | null = null;
+  let binOffset = 0;
+  let binLength = 0;
+  let offset = 12;
+
+  while (offset + 8 <= arrayBuffer.byteLength) {
+    const chunkLen = view.getUint32(offset, true);
+    const chunkType = view.getUint32(offset + 4, true);
+    const dataStart = offset + 8;
+    if (chunkType === 0x4e4f534a) {
+      json = JSON.parse(new TextDecoder().decode(new Uint8Array(arrayBuffer, dataStart, chunkLen))) as GltfJson;
+    } else if (chunkType === 0x004e4942) {
+      binOffset = dataStart;
+      binLength = chunkLen;
+    }
+    offset = dataStart + chunkLen;
+  }
+
+  if (!json?.meshes || !json.accessors || !json.bufferViews || !binLength) return null;
+
+  const binBytes = new Uint8Array(arrayBuffer, binOffset, binLength);
+  const nodes = json.nodes ?? [];
+  const meshes = json.meshes;
+  const accessors = json.accessors;
+  const bufferViews = json.bufferViews;
+
+  const meshEntries: Array<{ meshIndex: number; worldMatrix: Float32Array }> = [];
+  const visitNode = (nodeIdx: number, parentWorld: Float32Array) => {
+    const node = nodes[nodeIdx];
+    if (!node) return;
+    let world = parentWorld;
+    if (node.matrix?.length === 16) {
+      world = mat4Multiply(new Float32Array(16), parentWorld, new Float32Array(node.matrix));
+    }
+    if (typeof node.mesh === "number") {
+      meshEntries.push({ meshIndex: node.mesh, worldMatrix: world });
+    }
+    if (node.children) {
+      for (const childIdx of node.children) visitNode(childIdx, world);
+    }
+  };
+
+  const sceneIdx = json.scene ?? 0;
+  const rootNodes = json.scenes?.[sceneIdx]?.nodes;
+  if (rootNodes?.length) {
+    const id = mat4Identity();
+    for (const r of rootNodes) visitNode(r, id);
+  } else {
+    meshes.forEach((_, idx) => meshEntries.push({ meshIndex: idx, worldMatrix: mat4Identity() }));
+  }
+
+  const batches: DrawBatch[] = [];
+  const buffers: WebGLBuffer[] = [];
+  const viewBufferCache = new Map<number, WebGLBuffer>();
+
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
+  const getGpuBuffer = (bvIdx: number): WebGLBuffer | null => {
+    const existing = viewBufferCache.get(bvIdx);
+    if (existing) return existing;
+    const bv = bufferViews[bvIdx];
+    if (!bv) return null;
+    const start = bv.byteOffset ?? 0;
+    const buf = gl.createBuffer();
+    if (!buf) return null;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, binBytes.slice(start, start + bv.byteLength), gl.STATIC_DRAW);
+    viewBufferCache.set(bvIdx, buf);
+    buffers.push(buf);
+    return buf;
+  };
+
+  for (const entry of meshEntries) {
+    const mesh = meshes[entry.meshIndex];
+    if (!mesh) continue;
+    for (const prim of mesh.primitives) {
+      const posIdx = prim.attributes.POSITION;
+      if (posIdx === undefined) continue;
+      const posAcc = accessors[posIdx];
+      if (!posAcc || posAcc.componentType !== 5126 || posAcc.type !== "VEC3") continue;
+
+      const posBv = bufferViews[posAcc.bufferView];
+      if (!posBv) continue;
+      const posStride = posBv.byteStride ?? 12;
+      const posBuffer = getGpuBuffer(posAcc.bufferView);
+      if (!posBuffer) continue;
+
+      let colBuffer: WebGLBuffer | null = null;
+      let colOffset = 0;
+      let colStride = 16;
+      let colSize = 4;
+      const colIdx = prim.attributes.COLOR_0;
+      if (colIdx !== undefined) {
+        const colAcc = accessors[colIdx];
+        if (colAcc && colAcc.componentType === 5126 && (colAcc.type === "VEC4" || colAcc.type === "VEC3")) {
+          const colBv = bufferViews[colAcc.bufferView];
+          if (colBv) {
+            colSize = colAcc.type === "VEC4" ? 4 : 3;
+            colStride = colBv.byteStride ?? colSize * 4;
+            colOffset = colAcc.byteOffset ?? 0;
+            colBuffer = getGpuBuffer(colAcc.bufferView);
+          }
+        }
+      }
+
+      if (posAcc.min && posAcc.max) {
+        for (const x of [posAcc.min[0], posAcc.max[0]]) {
+          for (const y of [posAcc.min[1], posAcc.max[1]]) {
+            for (const z of [posAcc.min[2], posAcc.max[2]]) {
+              const [wx, wy, wz] = transformPoint(entry.worldMatrix, x, y, z);
+              if (wx < minX) minX = wx;
+              if (wy < minY) minY = wy;
+              if (wz < minZ) minZ = wz;
+              if (wx > maxX) maxX = wx;
+              if (wy > maxY) maxY = wy;
+              if (wz > maxZ) maxZ = wz;
+            }
+          }
+        }
+      }
+
+      batches.push({
+        posBuffer,
+        colBuffer,
+        posOffset: posAcc.byteOffset ?? 0,
+        colOffset,
+        posStride,
+        colStride,
+        colSize,
+        count: Math.max(1, Math.floor(posAcc.count * densityRatio)),
+        nodeMatrix: entry.worldMatrix,
+      });
+    }
+  }
+
+  if (batches.length === 0) return null;
+
+  const cx = isFinite(minX) ? (minX + maxX) * 0.5 : 0;
+  const cy = isFinite(minY) ? (minY + maxY) * 0.5 : 0;
+  const cz = isFinite(minZ) ? (minZ + maxZ) * 0.5 : 0;
+  const maxDim = Math.max(
+    isFinite(maxX - minX) ? maxX - minX : 1,
+    isFinite(maxY - minY) ? maxY - minY : 1,
+    isFinite(maxZ - minZ) ? maxZ - minZ : 1,
+    0.001,
+  );
+  const targetScale = 9.4 / maxDim;
+
+  const translate = mat4Identity();
+  translate[12] = -cx;
+  translate[13] = -cy;
+  translate[14] = -cz;
+
+  const scaleM = mat4Identity();
+  scaleM[0] = scaleM[5] = scaleM[10] = targetScale;
+
+  const normMatrix = mat4Multiply(new Float32Array(16), scaleM, translate);
+  return { batches, normMatrix, buffers };
+}
+
 /**
- * Scroll-reactive 3D particles background rendered from /3d/particles_3d.glb.
- * Placed inside the post-hero wrapper and clipped with CSS clip-path: inset(0)
- * so it strictly appears behind all sections EXCEPT HeroSection.
+ * Scroll-reactive 3D particles background rendered with native WebGL from /3d/particles_3d.glb.
+ * Tuned for locked 60/120fps scrolling alongside glassmorphism cards:
+ * - Balanced particle overdraw budget (clean starry cloud instead of blown-out fill)
+ * - Fast quadratic radial glow fragment shader (no sqrt/pow)
+ * - Frame-rate-independent exponential damping + smooth velocity derived from lag
+ * - Zero layout reads inside scroll listeners (cached section bounds)
  */
 export default function Particles3DBackground() {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
+    const backdrop = backdropRef.current;
     if (!host || !canvas) return;
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const isMobile = window.innerWidth < 768;
-    const isLowPower =
-      isMobile || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+    const gl = canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      powerPreference: "high-performance",
+      premultipliedAlpha: true,
+      preserveDrawingBuffer: false,
+    });
+    if (!gl) return;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: true,
-        antialias: !isMobile,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      // Graceful fallback if WebGL is unavailable
+    const vert = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+    const frag = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    const program = gl.createProgram();
+    if (!vert || !frag || !program) return;
+
+    gl.attachShader(program, vert);
+    gl.attachShader(program, frag);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      gl.deleteShader(vert);
+      gl.deleteShader(frag);
       return;
     }
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setClearColor(0x000000, 0);
+    gl.useProgram(program);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.disable(gl.DEPTH_TEST);
+    gl.clearColor(0, 0, 0, 0);
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 80);
-    camera.position.set(0, 0, 6.2);
+    const aPosition = gl.getAttribLocation(program, "aPosition");
+    const aColor = gl.getAttribLocation(program, "aColor");
+    const uProjection = gl.getUniformLocation(program, "uProjection");
+    const uView = gl.getUniformLocation(program, "uView");
+    const uModel = gl.getUniformLocation(program, "uModel");
+    const uTime = gl.getUniformLocation(program, "uTime");
+    const uPixelRatio = gl.getUniformLocation(program, "uPixelRatio");
+    const uSize = gl.getUniformLocation(program, "uSize");
+    const uScrollY = gl.getUniformLocation(program, "uScrollY");
+    const uScrollX = gl.getUniformLocation(program, "uScrollX");
+    const uVelocity = gl.getUniformLocation(program, "uVelocity");
+    const uHasColor = gl.getUniformLocation(program, "uHasColor");
 
-    const cloudGroup = new THREE.Group();
-    scene.add(cloudGroup);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isMobileInit = window.innerWidth < 768;
+    const isLowPower =
+      isMobileInit ||
+      Boolean(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
 
-    const uniforms = {
-      uTime: { value: 0 },
-      uPixelRatio: { value: pixelRatio },
-      uSize: { value: isMobile ? 13.5 : 15.5 },
-      uScrollY: { value: 0 },
-      uScrollX: { value: 0.5 },
-      uVelocity: { value: 0 },
+    // Balanced density keeps the exact 3D geode cloud crisp & glowing while avoiding
+    // heavy GPU overdraw behind glassmorphism backdrop-filter cards (~66k desktop / ~36k mobile).
+    const densityRatio = isMobileInit ? 0.12 : isLowPower ? 0.16 : 0.22;
+
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, isMobileInit ? 1.25 : 1.5);
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let hostTopAbs = 0;
+    let hostHeight = 1;
+    let maxWinScrollX = 0;
+
+    const projection = mat4Identity();
+    const view = mat4Identity();
+    const groupModel = mat4Identity();
+    const tempModel = mat4Identity();
+    const finalModel = mat4Identity();
+
+    const measureLayout = () => {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      const rect = host.getBoundingClientRect();
+      hostTopAbs = rect.top + window.scrollY;
+      hostHeight = Math.max(rect.height, 1);
+      maxWinScrollX = Math.max(document.documentElement.scrollWidth - viewW, 0);
     };
 
-    const particleMaterial = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: VERTEX_SHADER,
-      fragmentShader: FRAGMENT_SHADER,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-
-    const disposables: Array<{ dispose: () => void }> = [particleMaterial];
-    let disposed = false;
-
-    const loader = new GLTFLoader();
-    loader.load(
-      "/3d/particles_3d.glb",
-      (gltf) => {
-        if (disposed) {
-          gltf.scene.traverse((child) => {
-            const mesh = child as THREE.Points | THREE.Mesh;
-            mesh.geometry?.dispose?.();
-          });
-          return;
-        }
-
-        const root = gltf.scene;
-        const densityRatio = isMobile ? 0.35 : isLowPower ? 0.55 : 0.85;
-
-        root.traverse((child) => {
-          if (child instanceof THREE.Points || child instanceof THREE.Mesh) {
-            const geom = child.geometry;
-            if (!geom) return;
-
-            // Ensure a vec4 color attribute exists for the shader
-            if (!geom.getAttribute("color")) {
-              const count = geom.getAttribute("position")?.count ?? 0;
-              const colors = new Float32Array(count * 4).fill(1);
-              geom.setAttribute("color", new THREE.BufferAttribute(colors, 4));
-            }
-
-            // Shuffled vertices in particles_3d.glb allow clean uniform density scaling
-            const posAttr = geom.getAttribute("position");
-            if (posAttr && densityRatio < 1) {
-              geom.setDrawRange(0, Math.floor(posAttr.count * densityRatio));
-            }
-
-            if (child instanceof THREE.Points) {
-              child.material = particleMaterial;
-            }
-            disposables.push(geom);
-          }
-        });
-
-        // Normalize size & center the loaded geode point cloud at origin
-        const box = new THREE.Box3().setFromObject(root);
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-
-        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const targetScale = (isMobile ? 8.2 : 9.4) / maxDim;
-
-        root.position.sub(center);
-        root.scale.setScalar(targetScale);
-
-        // If the GLB root had matrix transform, re-center after scaling
-        const wrapper = new THREE.Group();
-        wrapper.add(root);
-        const scaledBox = new THREE.Box3().setFromObject(wrapper);
-        const scaledCenter = new THREE.Vector3();
-        scaledBox.getCenter(scaledCenter);
-        wrapper.position.sub(scaledCenter);
-
-        cloudGroup.add(wrapper);
-      },
-      undefined,
-      () => {
-        // Silent fallback when GLB fails to load
-      },
-    );
-
     const setSize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      camera.aspect = w / Math.max(h, 1);
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
-      const dpr = Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2);
-      renderer.setPixelRatio(dpr);
-      uniforms.uPixelRatio.value = dpr;
+      measureLayout();
+      pixelRatio = Math.min(window.devicePixelRatio || 1, viewW < 768 ? 1.25 : 1.5);
+      const cw = Math.max(1, Math.round(viewW * pixelRatio));
+      const ch = Math.max(1, Math.round(viewH * pixelRatio));
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+      gl.viewport(0, 0, cw, ch);
+      mat4Perspective(projection, (52 * Math.PI) / 180, viewW / Math.max(viewH, 1), 0.1, 80);
     };
     setSize();
 
-    // Scroll & pointer targets
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => measureLayout())
+        : null;
+    resizeObserver?.observe(document.documentElement);
+
+    let disposed = false;
+    let batches: DrawBatch[] = [];
+    let normMatrix: Float32Array = mat4Identity();
+    let gpuBuffers: WebGLBuffer[] = [];
+
+    const controller = new AbortController();
+    fetch("/3d/particles_3d.glb", { signal: controller.signal })
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((buf) => {
+        if (!buf || disposed) return;
+        const parsed = parseGlbPointCloud(gl, buf, densityRatio);
+        if (!parsed) return;
+        batches = parsed.batches;
+        normMatrix = parsed.normMatrix;
+        gpuBuffers = parsed.buffers;
+      })
+      .catch(() => {
+        // Silent fallback if GLB fails to load or request aborted
+      });
+
+    // Scroll & pointer targets (no layout reads inside scroll event!)
     let targetScrollY = 0;
     let currentScrollY = 0;
-    let lastScrollYRaw = window.scrollY;
-    let scrollVelocityY = 0;
+
+    let targetReveal = 0;
+    let currentReveal = 0;
+    let lastAppliedReveal = -1;
 
     let targetScrollX = 0.5;
     let currentScrollX = 0.5;
-    let scrollVelocityX = 0;
 
     let targetMouseX = 0;
     let targetMouseY = 0;
@@ -246,25 +620,22 @@ export default function Particles3DBackground() {
     let isVisible = false;
 
     const updateScrollMetrics = () => {
-      const rect = host.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const totalScrollable = Math.max(rect.height - vh, 1);
-      const rawProgress = -rect.top / totalScrollable;
+      const top = hostTopAbs - window.scrollY;
+      const bottom = top + hostHeight;
+      const totalSpan = Math.max(hostHeight + viewH * 0.2, 1);
+
+      // Single continuous scroll curve from Hero exit all the way to the footer (no kink at top=0)
+      const rawProgress = (viewH * 0.9 - top) / totalSpan;
       targetScrollY = Math.min(Math.max(rawProgress, 0), 1);
 
-      // Smooth fade-in only after HeroSection begins exiting the viewport
-      const heroReveal = Math.min(Math.max((vh - rect.top) / (vh * 0.65), 0), 1);
-      canvas.style.opacity = heroReveal.toFixed(3);
-      isVisible = rect.top < vh * 1.1 && rect.bottom > -vh * 0.1;
+      // Parallax reveal stage completes before ChatbotSection content settles into view
+      const rawReveal = (viewH - top) / (viewH * 0.85);
+      targetReveal = Math.min(Math.max(rawReveal, 0), 1);
 
-      const deltaY = window.scrollY - lastScrollYRaw;
-      lastScrollYRaw = window.scrollY;
-      scrollVelocityY = Math.max(Math.min(deltaY * 0.015, 1.5), -1.5);
+      isVisible = top < viewH * 1.1 && bottom > -viewH * 0.1;
 
-      // Also support viewport horizontal scrolling if present
-      const maxWinX = document.documentElement.scrollWidth - window.innerWidth;
-      if (maxWinX > 4) {
-        targetScrollX = Math.min(Math.max(window.scrollX / maxWinX, 0), 1);
+      if (maxWinScrollX > 4) {
+        targetScrollX = Math.min(Math.max(window.scrollX / maxWinScrollX, 0), 1);
       }
     };
 
@@ -272,105 +643,165 @@ export default function Particles3DBackground() {
       const custom = e as CustomEvent<HorizontalScrollDetail>;
       if (!custom.detail) return;
       targetScrollX = Math.min(Math.max(custom.detail.progress, 0), 1);
-      scrollVelocityX = Math.max(
-        Math.min(custom.detail.delta * 0.03, 1.5),
-        -1.5,
-      );
     };
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || reducedMotion) return;
-      targetMouseX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-      targetMouseY = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
+      targetMouseX = (e.clientX / Math.max(viewW, 1)) * 2 - 1;
+      targetMouseY = (e.clientY / Math.max(viewH, 1)) * 2 - 1;
     };
 
     updateScrollMetrics();
+    currentScrollY = targetScrollY;
+    currentReveal = targetReveal;
+
     window.addEventListener("resize", setSize, { passive: true });
     window.addEventListener("scroll", updateScrollMetrics, { passive: true });
     window.addEventListener(HORIZONTAL_SCROLL_EVENT, onHorizontalScroll);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
     let rafId = 0;
-    const clock = new THREE.Clock();
+    let lastTs = performance.now();
+    const startTs = lastTs;
+    let slowTime = 0;
 
-    const animate = () => {
+    const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
-      if (document.hidden || !isVisible) return;
+      if (document.hidden || !isVisible) {
+        lastTs = now;
+        return;
+      }
 
-      const delta = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
-      const damp = reducedMotion ? 0.14 : 0.065;
+      const dt = Math.min(Math.max((now - lastTs) / 1000, 0.001), 0.05);
+      lastTs = now;
+      const elapsed = (now - startTs) / 1000;
+      slowTime += dt * 0.12;
 
-      currentScrollY += (targetScrollY - currentScrollY) * damp;
-      currentScrollX += (targetScrollX - currentScrollX) * 0.085;
-      currentMouseX += (targetMouseX - currentMouseX) * 0.04;
-      currentMouseY += (targetMouseY - currentMouseY) * 0.04;
+      // Frame-rate-independent exponential smoothing — silky at 60Hz and 120Hz ProMotion
+      const kScroll = dampFactor(reducedMotion ? 10 : 5.5, dt);
+      const kReveal = dampFactor(6.2, dt);
+      const kHoriz = dampFactor(6.0, dt);
+      const kMouse = dampFactor(3.8, dt);
 
-      // Decay scroll momentum smoothly
-      scrollVelocityY *= 0.9;
-      scrollVelocityX *= 0.9;
+      currentScrollY += (targetScrollY - currentScrollY) * kScroll;
+      currentReveal += (targetReveal - currentReveal) * kReveal;
+      currentScrollX += (targetScrollX - currentScrollX) * kHoriz;
+      currentMouseX += (targetMouseX - currentMouseX) * kMouse;
+      currentMouseY += (targetMouseY - currentMouseY) * kMouse;
 
-      const combinedVelocity = Math.min(
-        Math.hypot(scrollVelocityY, scrollVelocityX),
-        1.5,
+      const easedReveal = easeOutCubic(currentReveal);
+
+      // Update DOM styles only when reveal visibly changes (avoids constant style recalc)
+      if (Math.abs(easedReveal - lastAppliedReveal) > 0.0005) {
+        lastAppliedReveal = easedReveal;
+        const parallaxY = (1 - easedReveal) * 96;
+        const parallaxScale = 0.9 + easedReveal * 0.1;
+        const opacity = Math.min(easedReveal * 1.15, 1);
+        canvas.style.opacity = opacity.toFixed(3);
+        canvas.style.transform = `translate3d(0, ${parallaxY.toFixed(1)}px, 0) scale(${parallaxScale.toFixed(4)})`;
+
+        if (backdrop) {
+          backdrop.style.opacity = Math.min(easedReveal * 1.2, 1).toFixed(3);
+          backdrop.style.transform = `translate3d(0, ${(parallaxY * 0.5).toFixed(1)}px, 0)`;
+        }
+      }
+
+      if (batches.length === 0) return;
+
+      // Smooth damped velocity derived directly from scroll lag (zero wheel-notch spikes!)
+      const velY = (targetScrollY - currentScrollY) * 8.0;
+      const velX = (targetScrollX - currentScrollX) * 5.0;
+      const combinedVelocity = Math.min(Math.hypot(velY, velX), 1.2);
+
+      const hOffset = currentScrollX - 0.5;
+      const ambientRotY = reducedMotion ? 0 : elapsed * 0.04;
+      const ambientRotX = reducedMotion ? 0 : Math.sin(elapsed * 0.2) * 0.07;
+
+      const entryZoom = (1 - easedReveal) * 3.2;
+      const entryDrop = (1 - easedReveal) * -1.2;
+
+      const camX =
+        Math.sin(currentScrollY * Math.PI * 2.0) * 1.05 +
+        hOffset * 2.2 +
+        currentMouseX * 0.4;
+      const camY = (0.5 - currentScrollY) * 2.0 - currentMouseY * 0.3 + entryDrop;
+      const camZ =
+        5.8 +
+        entryZoom -
+        Math.sin(currentScrollY * Math.PI) * 1.5 -
+        Math.abs(hOffset) * 0.5;
+
+      mat4LookAt(
+        view,
+        camX,
+        camY,
+        camZ,
+        hOffset * 0.55,
+        (0.5 - currentScrollY) * 0.35 + entryDrop * 0.25,
+        0,
       );
 
-      if (!reducedMotion) {
-        uniforms.uTime.value = elapsed;
-      } else {
-        uniforms.uTime.value += delta * 0.12;
+      mat4ComposeEulerXYZ(
+        groupModel,
+        -hOffset * 1.1,
+        (currentScrollY - 0.5) * 0.8 - (1 - easedReveal) * 0.55,
+        0,
+        currentScrollY * 0.85 - 0.2 + velY * 0.12 + ambientRotX + (1 - easedReveal) * 0.32,
+        currentScrollY * Math.PI * 1.75 + hOffset * 1.55 + ambientRotY - (1 - easedReveal) * 0.55,
+        Math.sin(currentScrollY * Math.PI * 1.4) * 0.24 - hOffset * 0.32 - velX * 0.16,
+        viewW < 768 ? 8.2 / 9.4 : 1.0,
+      );
+
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(program);
+
+      gl.uniformMatrix4fv(uProjection, false, projection);
+      gl.uniformMatrix4fv(uView, false, view);
+      gl.uniform1f(uTime, reducedMotion ? slowTime : elapsed);
+      gl.uniform1f(uPixelRatio, pixelRatio);
+      gl.uniform1f(uSize, viewW < 768 ? 17.5 : 19.5);
+      gl.uniform1f(uScrollY, currentScrollY);
+      gl.uniform1f(uScrollX, currentScrollX);
+      gl.uniform1f(uVelocity, combinedVelocity);
+
+      for (const batch of batches) {
+        mat4Multiply(tempModel, normMatrix, batch.nodeMatrix);
+        mat4Multiply(finalModel, groupModel, tempModel);
+        gl.uniformMatrix4fv(uModel, false, finalModel);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, batch.posBuffer);
+        gl.enableVertexAttribArray(aPosition);
+        gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, batch.posStride, batch.posOffset);
+
+        if (batch.colBuffer && aColor >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, batch.colBuffer);
+          gl.enableVertexAttribArray(aColor);
+          gl.vertexAttribPointer(aColor, batch.colSize, gl.FLOAT, false, batch.colStride, batch.colOffset);
+          gl.uniform1f(uHasColor, 1.0);
+        } else {
+          if (aColor >= 0) gl.disableVertexAttribArray(aColor);
+          gl.uniform1f(uHasColor, 0.0);
+        }
+
+        gl.drawArrays(gl.POINTS, 0, batch.count);
       }
-      uniforms.uScrollY.value = currentScrollY;
-      uniforms.uScrollX.value = currentScrollX;
-      uniforms.uVelocity.value = combinedVelocity;
-
-      // Map vertical scroll (0 → 1) and horizontal scroll (0 → 1) to cinematic 3D space travel
-      const hOffset = currentScrollX - 0.5; // -0.5 to +0.5
-      const ambientRotY = reducedMotion ? 0 : elapsed * 0.045;
-      const ambientRotX = reducedMotion ? 0 : Math.sin(elapsed * 0.22) * 0.08;
-
-      // Camera flies gently through and across the 3D geode nebula
-      const camX =
-        Math.sin(currentScrollY * Math.PI * 2.0) * 1.15 +
-        hOffset * 2.4 +
-        currentMouseX * 0.45;
-      const camY =
-        (0.5 - currentScrollY) * 2.2 - currentMouseY * 0.35;
-      const camZ =
-        5.8 -
-        Math.sin(currentScrollY * Math.PI) * 1.65 -
-        Math.abs(hOffset) * 0.55;
-
-      camera.position.set(camX, camY, camZ);
-      camera.lookAt(hOffset * 0.6, (0.5 - currentScrollY) * 0.4, 0);
-
-      // Cloud rotates in sync with both vertical & horizontal scroll + velocity banking
-      cloudGroup.rotation.y =
-        currentScrollY * Math.PI * 1.85 + hOffset * 1.65 + ambientRotY;
-      cloudGroup.rotation.x =
-        currentScrollY * 0.85 - 0.22 + scrollVelocityY * 0.14 + ambientRotX;
-      cloudGroup.rotation.z =
-        Math.sin(currentScrollY * Math.PI * 1.5) * 0.28 -
-        hOffset * 0.35 -
-        scrollVelocityX * 0.18;
-
-      cloudGroup.position.x = -hOffset * 1.15;
-      cloudGroup.position.y = (currentScrollY - 0.5) * 0.85;
-
-      renderer.render(scene, camera);
     };
 
     rafId = requestAnimationFrame(animate);
 
     return () => {
       disposed = true;
+      controller.abort();
+      resizeObserver?.disconnect();
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", setSize);
       window.removeEventListener("scroll", updateScrollMetrics);
       window.removeEventListener(HORIZONTAL_SCROLL_EVENT, onHorizontalScroll);
       window.removeEventListener("pointermove", onPointerMove);
-      disposables.forEach((d) => d.dispose());
-      renderer.dispose();
+      for (const b of gpuBuffers) gl.deleteBuffer(b);
+      gl.deleteProgram(program);
+      gl.deleteShader(vert);
+      gl.deleteShader(frag);
     };
   }, []);
 
@@ -382,18 +813,21 @@ export default function Particles3DBackground() {
       style={{ clipPath: "inset(0)" }}
     >
       {/* Fixed 3D viewport strictly clipped to post-hero sections */}
-      <div className="fixed inset-0">
-        {/* Deep obsidian atmospheric base gradient */}
+      <div className="fixed inset-0 overflow-hidden">
+        {/* Deep obsidian atmospheric base gradient (rises with parallax) */}
         <div
-          className="absolute inset-0"
+          ref={backdropRef}
+          className="absolute inset-0 will-change-transform"
           style={{
+            opacity: 0,
             background:
-              "radial-gradient(ellipse 80% 60% at 50% 45%, rgba(36, 28, 23, 0.45) 0%, rgba(16, 14, 13, 0.85) 60%, #100f0e 100%)",
+              "radial-gradient(ellipse 80% 60% at 50% 45%, rgba(42, 30, 23, 0.52) 0%, rgba(16, 14, 13, 0.86) 60%, #100f0e 100%)",
           }}
         />
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 w-full h-full opacity-0 transition-opacity duration-500"
+          className="absolute inset-0 w-full h-full will-change-transform"
+          style={{ opacity: 0 }}
         />
         {/* Subtle vignette to preserve crisp text contrast */}
         <div
