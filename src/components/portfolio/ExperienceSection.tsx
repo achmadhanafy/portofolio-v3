@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import GlassTiltCard from "./GlassTiltCard";
 
 interface WorkExperience {
   role: string;
@@ -31,7 +32,7 @@ export default function ExperienceSection({
     <section
       id="experience"
       className="relative py-20 md:py-24 overflow-hidden border-b"
-      style={{ borderColor: "rgba(86,66,57,0.2)" }}
+      style={{ borderColor: "rgba(255,224,204,0.08)" }}
     >
       {/* Background glow */}
       <div
@@ -73,13 +74,7 @@ export default function ExperienceSection({
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
           <div>
-            <div
-              className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
-              style={{
-                background: "#211f1e",
-                border: "1px solid rgba(86,66,57,0.3)",
-              }}
-            >
+            <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
               <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">
                 work_history
               </span>
@@ -141,16 +136,10 @@ export default function ExperienceSection({
                 />
 
                 {/* Card */}
-                <motion.div
-                  className="rounded-xl p-6 transition-colors duration-200 shadow-lg"
-                  style={{
-                    background: "#211f1e",
-                    border: "1px solid rgba(86,66,57,0.3)",
-                  }}
-                  whileHover={{
-                    borderColor: "rgba(255,138,76,0.4)",
-                    boxShadow: "0 8px 32px -8px rgba(255,138,76,0.15)",
-                  }}
+                <GlassTiltCard
+                  className="glass-card rounded-2xl p-6"
+                  maxTilt={3.5}
+                  elevate={-4}
                 >
                   {/* Top row */}
                   <div
@@ -231,10 +220,8 @@ export default function ExperienceSection({
                             href={c.url || undefined}
                             target={c.url ? "_blank" : undefined}
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-colors"
+                            className="glass-pill flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-colors"
                             style={{
-                              background: "#2b2a28",
-                              border: "1px solid rgba(86,66,57,0.3)",
                               color: c.url ? "#ff8a4c" : "#cdc5be",
                               cursor: c.url ? "pointer" : "default",
                               textDecoration: "none",
@@ -278,7 +265,7 @@ export default function ExperienceSection({
                       arrow_outward
                     </span>
                   </a>
-                </motion.div>
+                </GlassTiltCard>
               </motion.div>
             );
           })}

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import GlassTiltCard from "./GlassTiltCard";
 
 interface Message {
   id: string;
@@ -130,8 +131,7 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
       id="assistant"
       className="relative py-20 md:py-24 overflow-hidden border-b"
       style={{
-        background: "rgba(28,27,26,0.4)",
-        borderColor: "rgba(86,66,57,0.2)",
+        borderColor: "rgba(255,224,204,0.08)",
       }}
     >
       {/* Ambient glow */}
@@ -181,13 +181,7 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
-            style={{
-              background: "#2b2a28",
-              border: "1px solid rgba(86,66,57,0.35)",
-            }}
-          >
+          <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
             <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">
               psychology
             </span>
@@ -211,12 +205,10 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
         </motion.div>
 
         {/* Terminal chat window */}
-        <motion.div
-          className="rounded-xl overflow-hidden shadow-2xl"
-          style={{
-            background: "#211f1e",
-            border: "1px solid rgba(86,66,57,0.4)",
-          }}
+        <GlassTiltCard
+          className="glass-card-strong rounded-2xl"
+          maxTilt={2.5}
+          elevate={-2}
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -226,8 +218,8 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
           <div
             className="px-4 py-3 flex items-center justify-between"
             style={{
-              background: "#2b2a28",
-              borderBottom: "1px solid rgba(86,66,57,0.3)",
+              background: "rgba(44, 39, 36, 0.48)",
+              borderBottom: "1px solid rgba(255, 224, 204, 0.1)",
             }}
           >
             <div className="flex items-center gap-2">
@@ -257,7 +249,7 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
             style={{
               minHeight: 280,
               maxHeight: 440,
-              background: "rgba(15,14,13,0.6)",
+              background: "rgba(12, 11, 10, 0.28)",
             }}
           >
             <AnimatePresence initial={false}>
@@ -291,8 +283,12 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
                     }`}
                     style={{
                       background:
-                        msg.role === "user" ? "#2b2a28" : "#211f1e",
-                      border: "1px solid rgba(86,66,57,0.4)",
+                        msg.role === "user"
+                          ? "rgba(56, 49, 45, 0.56)"
+                          : "rgba(28, 25, 23, 0.62)",
+                      backdropFilter: "blur(12px)",
+                      WebkitBackdropFilter: "blur(12px)",
+                      border: "1px solid rgba(255, 224, 204, 0.13)",
                       color: "#e6e1df",
                     }}
                   >
@@ -487,8 +483,10 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
                   <div
                     className="px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5"
                     style={{
-                      background: "#211f1e",
-                      border: "1px solid rgba(86,66,57,0.4)",
+                      background: "rgba(28, 25, 23, 0.62)",
+                      backdropFilter: "blur(12px)",
+                      WebkitBackdropFilter: "blur(12px)",
+                      border: "1px solid rgba(255, 224, 204, 0.13)",
                     }}
                   >
                     {[0, 1, 2].map((i) => (
@@ -511,8 +509,8 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
 
           {/* Quick prompts */}
           <div
-            className="px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar"
-            style={{ borderTop: "1px solid rgba(86,66,57,0.2)" }}
+            className="px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar"
+            style={{ borderTop: "1px solid rgba(255,224,204,0.08)" }}
           >
             <span
               className="text-[10px] text-[#a58b80] self-center shrink-0"
@@ -524,11 +522,9 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
               <button
                 key={p}
                 onClick={() => sendMessage(p)}
-                className="whitespace-nowrap text-[11px] px-3 py-1.5 rounded-lg transition-all duration-150 active:scale-95 hover:border-[#ff8a4c]/50 hover:text-[#ff8a4c]"
+                className="glass-pill whitespace-nowrap text-[11px] px-3 py-1.5 rounded-lg transition-all duration-150 active:scale-95 hover:text-[#ff8a4c]"
                 style={{
                   fontFamily: "var(--font-jetbrains-mono), monospace",
-                  background: "#2b2a28",
-                  border: "1px solid rgba(86,66,57,0.35)",
                   color: "#cdc5be",
                 }}
               >
@@ -544,25 +540,20 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
               sendMessage(input);
             }}
             className="flex items-center gap-3 p-4"
-            style={{ borderTop: "1px solid rgba(86,66,57,0.25)" }}
+            style={{
+              borderTop: "1px solid rgba(255,224,204,0.08)",
+              background: "rgba(18, 16, 15, 0.34)",
+            }}
           >
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about skills, projects, or availability..."
-              className="flex-1 rounded-lg px-4 py-2.5 text-sm outline-none transition-all duration-150"
+              className="glass-input flex-1 rounded-lg px-4 py-2.5 text-sm outline-none transition-all duration-150"
               style={{
-                background: "#0f0e0d",
-                border: "1px solid rgba(86,66,57,0.4)",
                 color: "#e6e1df",
                 fontFamily: "var(--font-plus-jakarta), sans-serif",
               }}
-              onFocus={(e) =>
-                (e.currentTarget.style.borderColor = "rgba(255,138,76,0.6)")
-              }
-              onBlur={(e) =>
-                (e.currentTarget.style.borderColor = "rgba(86,66,57,0.4)")
-              }
             />
             <button
               type="submit"
@@ -575,7 +566,7 @@ export default function ChatbotSection({ name, about }: ChatbotSectionProps) {
               </span>
             </button>
           </form>
-        </motion.div>
+        </GlassTiltCard>
       </div>
     </section>
   );

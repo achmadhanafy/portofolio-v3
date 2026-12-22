@@ -6,6 +6,7 @@ import ExperienceSection from "@/components/portfolio/ExperienceSection";
 import ProjectsSection from "@/components/portfolio/ProjectsSection";
 import SkillsSection from "@/components/portfolio/SkillsSection";
 import ContactSection from "@/components/portfolio/ContactSection";
+import Particles3DBackground from "@/components/portfolio/Particles3DBackground";
 
 export default function App() {
   return (
@@ -33,86 +34,96 @@ export default function App() {
           contact={profile.contact}
         />
 
-        <ChatbotSection name={profile.name} about={profile.about} />
+        <div className="relative">
+          <Particles3DBackground />
 
-        <ExperienceSection experiences={profile.work_experience} />
-
-        <ProjectsSection projects={profile.projects} />
-
-        <SkillsSection skills={profile.skills} />
-
-        <ContactSection
-          name={profile.name}
-          contact={profile.contact}
-          github={profile.github}
-          linkedin={profile.linkedin}
-        />
-      </main>
-
-      {/* Footer */}
-      <footer
-        className="border-t py-8"
-        style={{
-          background: "#0f0e0d",
-          borderColor: "rgba(86,66,57,0.2)",
-        }}
-      >
-        <div className="max-w-7xl mx-auto px-5 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex flex-col md:flex-row items-center gap-3">
-            <span
-              className="font-semibold text-sm"
-              style={{ color: "#e6e1df" }}
-            >
-              {profile.name.toUpperCase()}
-            </span>
-            <span className="hidden md:inline" style={{ color: "#564239" }}>
-              |
-            </span>
-            <span
-              className="text-[11px] text-center md:text-left"
-              style={{
-                color: "#a58b80",
-                fontFamily: "var(--font-jetbrains-mono), monospace",
-              }}
-            >
-              © {new Date().getFullYear()} Portfolio. Hans Digital Studio.
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-5">
-            {[
-              { label: "About", href: "#about" },
-              { label: "Experience", href: "#experience" },
-              { label: "Projects", href: "#projects" },
-              { label: "Contact", href: "#contact" },
-            ].map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                className="text-[11px] transition-colors hover:text-[#ff8a4c]"
-                style={{
-                  color: "#a58b80",
-                  fontFamily: "var(--font-jetbrains-mono), monospace",
-                }}
-              >
-                {l.label}
-              </a>
-            ))}
-          </div>
-          <a
-            href="#about"
-            className="flex items-center gap-1 text-xs transition-colors hover:text-[#ff8a4c]"
+          {/* Smooth transition scrim blending HeroSection (#060505) into the 3D space */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-44 z-[1]"
             style={{
-              color: "#cdc5be",
-              fontFamily: "var(--font-jetbrains-mono), monospace",
+              background:
+                "linear-gradient(to bottom, #060505 0%, rgba(6,5,5,0.45) 45%, transparent 100%)",
             }}
-          >
-            Back to Top
-            <span className="material-symbols-outlined text-[14px]">
-              arrow_upward
-            </span>
-          </a>
+          />
+
+          <div className="relative z-10">
+            <ChatbotSection name={profile.name} about={profile.about} />
+
+            <ExperienceSection experiences={profile.work_experience} />
+
+            <ProjectsSection projects={profile.projects} />
+
+            <SkillsSection skills={profile.skills} />
+
+            <ContactSection
+              name={profile.name}
+              contact={profile.contact}
+              github={profile.github}
+              linkedin={profile.linkedin}
+            />
+
+            {/* Footer */}
+            <footer className="glass-footer py-8">
+              <div className="max-w-7xl mx-auto px-5 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex flex-col md:flex-row items-center gap-3">
+                  <span
+                    className="font-semibold text-sm"
+                    style={{ color: "#e6e1df" }}
+                  >
+                    {profile.name.toUpperCase()}
+                  </span>
+                  <span className="hidden md:inline" style={{ color: "#564239" }}>
+                    |
+                  </span>
+                  <span
+                    className="text-[11px] text-center md:text-left"
+                    style={{
+                      color: "#a58b80",
+                      fontFamily: "var(--font-jetbrains-mono), monospace",
+                    }}
+                  >
+                    © {new Date().getFullYear()} Portfolio. Hans Digital Studio.
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-5">
+                  {[
+                    { label: "About", href: "#about" },
+                    { label: "Experience", href: "#experience" },
+                    { label: "Projects", href: "#projects" },
+                    { label: "Contact", href: "#contact" },
+                  ].map((l) => (
+                    <a
+                      key={l.href}
+                      href={l.href}
+                      className="text-[11px] transition-colors hover:text-[#ff8a4c]"
+                      style={{
+                        color: "#a58b80",
+                        fontFamily: "var(--font-jetbrains-mono), monospace",
+                      }}
+                    >
+                      {l.label}
+                    </a>
+                  ))}
+                </div>
+                <a
+                  href="#about"
+                  className="flex items-center gap-1 text-xs transition-colors hover:text-[#ff8a4c]"
+                  style={{
+                    color: "#cdc5be",
+                    fontFamily: "var(--font-jetbrains-mono), monospace",
+                  }}
+                >
+                  Back to Top
+                  <span className="material-symbols-outlined text-[14px]">
+                    arrow_upward
+                  </span>
+                </a>
+              </div>
+            </footer>
+          </div>
         </div>
-      </footer>
+      </main>
     </div>
   );
 }

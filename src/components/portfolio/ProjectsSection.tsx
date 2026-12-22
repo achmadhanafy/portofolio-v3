@@ -3,6 +3,11 @@
 import { useRef } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
+import GlassTiltCard from "./GlassTiltCard";
+import {
+  HORIZONTAL_SCROLL_EVENT,
+  type HorizontalScrollDetail,
+} from "./Particles3DBackground";
 
 interface Project {
   name: string;
@@ -26,6 +31,22 @@ interface ProjectsSectionProps {
 
 export default function ProjectsSection({ projects }: ProjectsSectionProps) {
   const railRef = useRef<HTMLDivElement>(null);
+  const lastScrollLeftRef = useRef(0);
+
+  const handleRailScroll = () => {
+    const el = railRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(el.scrollWidth - el.clientWidth, 1);
+    const progress = Math.min(Math.max(el.scrollLeft / maxScroll, 0), 1);
+    const delta = el.scrollLeft - lastScrollLeftRef.current;
+    lastScrollLeftRef.current = el.scrollLeft;
+
+    window.dispatchEvent(
+      new CustomEvent<HorizontalScrollDetail>(HORIZONTAL_SCROLL_EVENT, {
+        detail: { progress, delta },
+      }),
+    );
+  };
 
   const scroll = (dir: number) => {
     railRef.current?.scrollBy({ left: dir * 380, behavior: "smooth" });
@@ -36,8 +57,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
       id="projects"
       className="relative py-20 md:py-24 overflow-hidden border-b"
       style={{
-        background: "rgba(28,27,26,0.3)",
-        borderColor: "rgba(86,66,57,0.2)",
+        borderColor: "rgba(255,224,204,0.08)",
       }}
     >
       {/* Ambient glow at bottom */}
@@ -80,13 +100,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
           <div>
-            <div
-              className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
-              style={{
-                background: "#211f1e",
-                border: "1px solid rgba(86,66,57,0.3)",
-              }}
-            >
+            <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
               <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">
                 layers
               </span>
@@ -109,10 +123,8 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
             <button
               onClick={() => scroll(-1)}
               aria-label="Previous"
-              className="w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 hover:border-[#ff8a4c] hover:text-[#ff8a4c]"
+              className="glass-card-soft w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 hover:border-[#ff8a4c]/60 hover:text-[#ff8a4c]"
               style={{
-                background: "#211f1e",
-                border: "1px solid rgba(86,66,57,0.3)",
                 color: "#cdc5be",
               }}
             >
@@ -123,10 +135,8 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
             <button
               onClick={() => scroll(1)}
               aria-label="Next"
-              className="w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 hover:border-[#ff8a4c] hover:text-[#ff8a4c]"
+              className="glass-card-soft w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-150 hover:border-[#ff8a4c]/60 hover:text-[#ff8a4c]"
               style={{
-                background: "#211f1e",
-                border: "1px solid rgba(86,66,57,0.3)",
                 color: "#cdc5be",
               }}
             >
@@ -146,11 +156,14 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
         >
           <div
             ref={railRef}
-            className="flex gap-5 overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar pb-4 -mx-5 px-5 md:mx-0 md:px-0 pt-3"
+            onScroll={handleRailScroll}
+            className="flex gap-5 overflow-x-auto overflow-y-hidden snap-x snap-mandatory no-scrollbar pb-6 -mx-5 px-5 md:mx-0 md:px-0 pt-4 perspective-3d"
           >
             {projects.map((project, i) => (
-              <motion.div
+              <GlassTiltCard
                 key={project.name}
+                maxTilt={5}
+                elevate={-6}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
@@ -159,15 +172,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                   duration: 0.5,
                   ease: "easeOut",
                 }}
-                className="w-[82vw] sm:w-[340px] md:w-[380px] flex-shrink-0 snap-start flex flex-col justify-between rounded-xl p-5 transition-all duration-200 shadow-xl group"
-                style={{
-                  background: "#211f1e",
-                  border: "1px solid rgba(86,66,57,0.3)",
-                }}
-                whileHover={{
-                  borderColor: "rgba(255,138,76,0.5)",
-                  boxShadow: "0 8px 40px -8px rgba(255,138,76,0.2)",
-                }}
+                className="glass-card w-[82vw] sm:w-[340px] md:w-[380px] flex-shrink-0 snap-start rounded-2xl p-5 group"
               >
                 {/* Image */}
                 <div>
@@ -187,8 +192,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                       className="absolute inset-0"
                       style={{
                         background:
-                          "linear-gradient(to top, #211f1e 0%, transparent 60%)",
-                        opacity: 0.8,
+                          "linear-gradient(to top, rgba(20,18,17,0.88) 0%, transparent 62%)",
                       }}
                     />
                     {/* Category badge */}
@@ -263,15 +267,14 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                   {/* Tech stack */}
                   <div
                     className="flex flex-wrap gap-1.5 mb-4 pt-3"
-                    style={{ borderTop: "1px solid rgba(86,66,57,0.2)" }}
+                    style={{ borderTop: "1px solid rgba(255,224,204,0.1)" }}
                   >
                     {project.tech.map((t) => (
                       <span
                         key={t}
-                        className="text-[10px] px-2 py-0.5 rounded"
+                        className="glass-pill text-[10px] px-2 py-0.5 rounded"
                         style={{
-                          background: "#2b2a28",
-                          color: "#a58b80",
+                          color: "#cdc5be",
                           fontFamily: "var(--font-jetbrains-mono), monospace",
                         }}
                       >
@@ -352,7 +355,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                     )}
                   </div>
                 </div>
-              </motion.div>
+              </GlassTiltCard>
             ))}
           </div>
         </motion.div>

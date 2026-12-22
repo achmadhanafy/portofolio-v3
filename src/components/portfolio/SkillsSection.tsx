@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
+import GlassTiltCard from "./GlassTiltCard";
 
 interface SkillCategory {
   name: string;
@@ -24,7 +25,7 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
     <section
       id="skills"
       className="relative py-20 md:py-24 overflow-hidden border-b"
-      style={{ borderColor: "rgba(86,66,57,0.2)" }}
+      style={{ borderColor: "rgba(255,224,204,0.08)" }}
     >
       {/* Background glow */}
       <div
@@ -56,10 +57,7 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
-            style={{ background: "#211f1e", border: "1px solid rgba(86,66,57,0.3)" }}
-          >
+          <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
             <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">memory</span>
             <span className="text-xs font-medium text-[#ff8a4c]" style={{ fontFamily: "var(--font-jetbrains-mono),monospace" }}>
               Core Competencies
@@ -74,24 +72,21 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
         </motion.div>
 
         {/* 3-Column Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 perspective-3d">
           {skills.map((skill, idx) => (
-            <motion.div
+            <GlassTiltCard
               key={skill.name}
-              className="rounded-xl p-6 flex flex-col justify-between shadow-lg"
-              style={{ background: "#211f1e", border: "1px solid rgba(86,66,57,0.3)" }}
+              className="glass-card rounded-2xl p-6"
+              maxTilt={5.5}
+              elevate={-6}
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ delay: idx * 0.12, duration: 0.6, ease: "easeOut" }}
-              whileHover={{ borderColor: "rgba(255,138,76,0.4)", boxShadow: "0 8px 32px -8px rgba(255,138,76,0.18)" }}
             >
               <div>
                 {/* Icon box */}
-                <div
-                  className="w-12 h-12 rounded-lg flex items-center justify-center text-[#ff8a4c] mb-5"
-                  style={{ background: "#2b2a28", border: "1px solid rgba(86,66,57,0.35)" }}
-                >
+                <div className="glass-card-soft w-12 h-12 rounded-xl flex items-center justify-center text-[#ff8a4c] mb-5">
                   <span className="material-symbols-outlined text-[24px]">
                     {SKILL_ICON[skill.name] || "code"}
                   </span>
@@ -102,13 +97,12 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
               </div>
 
               {/* Tech badges with icons */}
-              <div className="flex flex-wrap gap-2 pt-4" style={{ borderTop: "1px solid rgba(86,66,57,0.2)" }}>
+              <div className="flex flex-wrap gap-2 pt-4" style={{ borderTop: "1px solid rgba(255,224,204,0.1)" }}>
                 {skill.tech.map((t) => (
                   <motion.div
                     key={t.tech}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg"
-                    style={{ background: "#1c1b1a", border: "1px solid rgba(86,66,57,0.3)" }}
-                    whileHover={{ borderColor: "rgba(255,138,76,0.4)", background: "rgba(255,138,76,0.05)" }}
+                    className="glass-pill flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-colors"
+                    whileHover={{ y: -1 }}
                   >
                     <Image
                       src={t.icon}
@@ -127,7 +121,7 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
                   </motion.div>
                 ))}
               </div>
-            </motion.div>
+            </GlassTiltCard>
           ))}
         </div>
       </div>

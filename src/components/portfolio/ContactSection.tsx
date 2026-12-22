@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
+import GlassTiltCard from "./GlassTiltCard";
 
 interface ContactInfo {
   phone: string;
@@ -56,7 +57,7 @@ export default function ContactSection({
     <section
       id="contact"
       className="relative py-20 md:py-24 overflow-hidden border-b"
-      style={{ borderColor: "rgba(86,66,57,0.2)" }}
+      style={{ borderColor: "rgba(255,224,204,0.08)" }}
     >
       {/* Bottom radial glow */}
       <div
@@ -115,13 +116,7 @@ export default function ContactSection({
             transition={{ duration: 0.6, ease: "easeOut" }}
           >
             <div>
-              <div
-                className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3"
-                style={{
-                  background: "#211f1e",
-                  border: "1px solid rgba(86,66,57,0.3)",
-                }}
-              >
+              <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
                 <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">
                   alternate_email
                 </span>
@@ -149,13 +144,7 @@ export default function ContactSection({
               </p>
 
               {/* Email card */}
-              <div
-                className="rounded-xl p-4 mb-4 flex items-center justify-between"
-                style={{
-                  background: "#211f1e",
-                  border: "1px solid rgba(86,66,57,0.3)",
-                }}
-              >
+              <div className="glass-card rounded-2xl p-4 mb-4 flex items-center justify-between transition-colors duration-300">
                 <div className="flex items-center gap-3">
                   <span className="material-symbols-outlined text-[#ff8a4c]">
                     mail
@@ -208,11 +197,7 @@ export default function ContactSection({
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="p-3.5 rounded-lg"
-                    style={{
-                      background: "#211f1e",
-                      border: "1px solid rgba(86,66,57,0.2)",
-                    }}
+                    className="glass-card-soft p-3.5 rounded-xl"
                   >
                     <span
                       className="text-[10px] block mb-1"
@@ -281,12 +266,10 @@ export default function ContactSection({
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
           >
-            <div
-              className="rounded-xl p-6 shadow-xl"
-              style={{
-                background: "#211f1e",
-                border: "1px solid rgba(86,66,57,0.4)",
-              }}
+            <GlassTiltCard
+              className="glass-card-strong rounded-2xl p-6"
+              maxTilt={3}
+              elevate={-3}
             >
               <h3
                 className="text-xl font-bold mb-2"
@@ -314,19 +297,10 @@ export default function ContactSection({
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder={`Hi ${name}, I'd love to discuss...`}
                     rows={5}
-                    className="w-full rounded-lg px-4 py-3 text-sm outline-none transition-all duration-150 resize-none"
+                    className="glass-input w-full rounded-lg px-4 py-3 text-sm outline-none transition-all duration-150 resize-none"
                     style={{
-                      background: "#0f0e0d",
-                      border: "1px solid rgba(86,66,57,0.4)",
                       color: "#e6e1df",
                     }}
-                    onFocus={(e) =>
-                      (e.currentTarget.style.borderColor =
-                        "rgba(255,138,76,0.6)")
-                    }
-                    onBlur={(e) =>
-                      (e.currentTarget.style.borderColor = "rgba(86,66,57,0.4)")
-                    }
                   />
                 </div>
 
@@ -363,7 +337,7 @@ export default function ContactSection({
                   )}
                 </button>
               </form>
-            </div>
+            </GlassTiltCard>
           </motion.div>
         </div>
       </div>
