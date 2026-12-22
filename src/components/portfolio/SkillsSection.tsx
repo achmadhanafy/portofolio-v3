@@ -36,15 +36,25 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
         }}
       />
       {/* SVG orbital */}
-      <svg className="absolute inset-0 w-full h-full opacity-40 pointer-events-none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1440 600">
+      <svg
+        className="absolute inset-0 w-full h-full opacity-40 pointer-events-none"
+        xmlns="http://www.w3.org/2000/svg"
+        preserveAspectRatio="none"
+        viewBox="0 0 1440 600"
+      >
         <defs>
           <linearGradient id="skillsOrb" x1="0%" y1="50%" x2="100%" y2="50%">
-            <stop offset="0%"   stopColor="#ff8a4c" stopOpacity="0" />
-            <stop offset="50%"  stopColor="#ffb693" stopOpacity="0.55" />
+            <stop offset="0%" stopColor="#ff8a4c" stopOpacity="0" />
+            <stop offset="50%" stopColor="#ffb693" stopOpacity="0.55" />
             <stop offset="100%" stopColor="#ff8a4c" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <path d="M 100 370 Q 720 280 1340 370" fill="none" stroke="url(#skillsOrb)" strokeWidth="1.5" />
+        <path
+          d="M 100 370 Q 720 280 1340 370"
+          fill="none"
+          stroke="url(#skillsOrb)"
+          strokeWidth="1.5"
+        />
         <circle cx="720" cy="305" r="3" fill="#ff8a4c" opacity="0.8" />
       </svg>
 
@@ -57,17 +67,15 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
-          <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
-            <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">memory</span>
-            <span className="text-xs font-medium text-[#ff8a4c]" style={{ fontFamily: "var(--font-jetbrains-mono),monospace" }}>
-              Core Competencies
-            </span>
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold" style={{ color: "#e6e1df", letterSpacing: "-0.02em" }}>
+          <h2
+            className="text-3xl md:text-5xl font-bold text-[#ff8a4c] text-shadow-lg/70"
+            style={{ letterSpacing: "-0.02em" }}
+          >
             Toolkit &amp; Stacks
           </h2>
-          <p className="text-sm mt-2" style={{ color: "#cdc5be" }}>
-            Engineered around performance, cross-platform reach, and clean developer experience.
+          <p className="text-sm font-semibold md:text-lg mt-2 md:mt-8 text-white text-shadow-lg/70">
+            Engineered around performance, cross-platform reach, and clean
+            developer experience.
           </p>
         </motion.div>
 
@@ -92,12 +100,25 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
                   </span>
                 </div>
 
-                <h3 className="text-lg font-bold mb-3" style={{ color: "#e6e1df" }}>{skill.name}</h3>
-                <p className="text-sm leading-relaxed mb-6" style={{ color: "#cdc5be" }}>{skill.description}</p>
+                <h3
+                  className="text-lg font-bold mb-3"
+                  style={{ color: "#e6e1df" }}
+                >
+                  {skill.name}
+                </h3>
+                <p
+                  className="text-sm leading-relaxed mb-6"
+                  style={{ color: "#cdc5be" }}
+                >
+                  {skill.description}
+                </p>
               </div>
 
               {/* Tech badges with icons */}
-              <div className="flex flex-wrap gap-2 pt-4" style={{ borderTop: "1px solid rgba(255,224,204,0.1)" }}>
+              <div
+                className="flex flex-wrap gap-2 pt-4"
+                style={{ borderTop: "1px solid rgba(255,224,204,0.1)" }}
+              >
                 {skill.tech.map((t) => (
                   <motion.div
                     key={t.tech}
@@ -114,7 +135,10 @@ export default function SkillsSection({ skills }: SkillsSectionProps) {
                     />
                     <span
                       className="text-[11px]"
-                      style={{ color: "#cdc5be", fontFamily: "var(--font-jetbrains-mono),monospace" }}
+                      style={{
+                        color: "#cdc5be",
+                        fontFamily: "var(--font-jetbrains-mono),monospace",
+                      }}
                     >
                       {t.tech}
                     </span>

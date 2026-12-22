@@ -116,35 +116,19 @@ export default function ContactSection({
             transition={{ duration: 0.6, ease: "easeOut" }}
           >
             <div>
-              <div className="glass-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-3">
-                <span className="material-symbols-outlined text-[14px] text-[#ff8a4c]">
-                  alternate_email
-                </span>
-                <span
-                  className="text-xs font-medium text-[#ff8a4c]"
-                  style={{
-                    fontFamily: "var(--font-jetbrains-mono), monospace",
-                  }}
-                >
-                  Direct Line
-                </span>
-              </div>
               <h2
-                className="text-3xl md:text-4xl font-bold mb-4"
-                style={{ color: "#e6e1df", letterSpacing: "-0.02em" }}
+                className="text-3xl md:text-5xl font-bold text-[#ff8a4c] text-shadow-lg/70"
+                style={{ letterSpacing: "-0.02em" }}
               >
                 Let&apos;s build something extraordinary.
               </h2>
-              <p
-                className="text-sm leading-relaxed mb-8"
-                style={{ color: "#cdc5be" }}
-              >
+              <p className="text-sm font-semibold md:text-lg mt-2 md:mt-8 text-white text-shadow-lg/70">
                 Open to exciting full-time roles, freelance projects, and
                 meaningful collaborations. Drop a message!
               </p>
 
               {/* Email card */}
-              <div className="glass-card rounded-2xl p-4 mb-4 flex items-center justify-between transition-colors duration-300">
+              <div className="mt-5 glass-card rounded-2xl p-4 mb-4 flex items-center justify-between transition-colors duration-300">
                 <div className="flex items-center gap-3">
                   <span className="material-symbols-outlined text-[#ff8a4c]">
                     mail

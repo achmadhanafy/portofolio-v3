@@ -405,12 +405,12 @@ export default function ExperienceSection({
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
           <h2
-            className="text-3xl md:text-5xl font-bold text-[#ff8a4c]"
+            className="text-3xl md:text-5xl font-bold text-[#ff8a4c] text-shadow-lg/70"
             style={{ letterSpacing: "-0.02em" }}
           >
             Career Timeline
           </h2>
-          <p className="text-sm font-semibold md:text-lg mt-2 md:mt-8 text-white">
+          <p className="text-sm font-semibold md:text-lg mt-2 md:mt-8 text-white text-shadow-lg/70">
             A progressive journey through impactful engineering roles across
             mobile and web.
           </p>

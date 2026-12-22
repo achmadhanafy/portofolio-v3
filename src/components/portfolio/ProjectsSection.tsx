@@ -291,7 +291,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
           <div className="max-w-2xl">
             <div className="">
               <h2
-                className="text-3xl md:text-5xl font-bold text-[#ff8a4c]"
+                className="text-3xl md:text-5xl font-bold text-[#ff8a4c] text-shadow-lg/70"
                 style={{ letterSpacing: "-0.035em" }}
               >
                 Shipped to
@@ -299,7 +299,7 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
               </h2>
             </div>
 
-            <p className="text-sm font-semibold md:text-lg mt-2 md:mt-8 text-white">
+            <p className="text-sm font-semibold md:text-lg mt-2 md:mt-8 text-white text-shadow-lg/70">
               {liveCount} live projects, including mobile apps and web platforms
               for insurance, finance, agrotech and inventory management, built
               to support real day-to-day business operations.
