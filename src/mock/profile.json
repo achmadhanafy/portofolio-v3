@@ -306,7 +306,7 @@
   },
   {
     "name": "Farmbyte Grow",
-    "img": "/images/companies/farmbyte-grow.webp",
+    "img": "/images/projects/farmbyte-harvest.webp",
     "year": 2024,
     "category": "Mobile Application",
     "tech": ["React Native"],
@@ -359,7 +359,7 @@
   {
     "name": "BeamSpace",
     "category": "Web Application",
-    "img": "/images/projects/beamspace.webp",
+    "img": "/images/projects/beam-space.webp",
     "year": 2022,
     "tech": ["GatsbyJS"],
     "webUrl": "https://www.beamspace.com/sg",

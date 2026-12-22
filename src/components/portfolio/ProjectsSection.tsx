@@ -100,7 +100,6 @@ function OutlinedIndex({
   );
 }
 
-// direction: 1 = next (enters from the right), -1 = previous (enters from the left)
 export default function ProjectsSection({ projects }: ProjectsSectionProps) {
   // Unbounded position, so the desktop carousel can keep going in either direction
   const [position, setPosition] = useState(0);
@@ -169,6 +168,12 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
     carouselRef.current?.focus({ preventScroll: true });
     goToIndex(safeActiveIndex + dir, dir);
   };
+  const endDrag = () => {
+    dragStartXRef.current = null;
+    carouselRef.current?.style.removeProperty("--drag");
+    carouselRef.current?.style.removeProperty("--slide-duration");
+  };
+
   const handlePrev = () => step(-1);
   const handleNext = () => step(1);
 
@@ -277,37 +282,34 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
       <div className="relative z-10 mx-auto px-5 md:px-10">
         {/* Header */}
         <motion.div
-          className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4 mb-9 md:mb-12"
+          className="max-w-6xl mx-auto flex flex-col justify-between gap-4 mb-9 md:mb-12"
           initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.55, ease: "easeOut" }}
         >
-          <div>
-            <p
-              className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.22em] text-[#ff7e38] mb-3.5 md:mb-4"
-              style={{ fontFamily: "var(--font-jetbrains-mono), monospace" }}
-            >
-              03 / PROJECTS
-            </p>
-            <h2
-              className="text-[2.5rem] leading-[1.03] sm:text-5xl lg:text-[3.5rem] font-extrabold text-[#f2ede9]"
-              style={{ letterSpacing: "-0.035em" }}
-            >
-              Shipped to
-              <br className="sm:hidden" /> production.
-            </h2>
-          </div>
+          <div className="max-w-2xl">
+            <div className="">
+              <h2
+                className="text-3xl md:text-5xl font-bold text-[#ff8a4c]"
+                style={{ letterSpacing: "-0.035em" }}
+              >
+                Shipped to
+                <br className="sm:hidden" /> production.
+              </h2>
+            </div>
 
-          <p className="hidden md:block max-w-[300px] text-sm leading-relaxed text-[#a89f99] pb-1">
-            {liveCount} live projects across mobile apps, admin portals and an
-            npm library.
-          </p>
+            <p className="text-sm font-semibold md:text-lg mt-2 md:mt-8 text-white">
+              {liveCount} live projects, including mobile apps and web platforms
+              for insurance, finance, agrotech and inventory management, built
+              to support real day-to-day business operations.
+            </p>
+          </div>
         </motion.div>
 
         {/* Desktop Featured Showcase Card */}
         <motion.div
-          className="hidden md:block w-screen"
+          className="hidden md:block md:-mx-10"
           initial={{ opacity: 0, y: 28 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -321,19 +323,32 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
               if (e.key === "ArrowRight") handleNext();
             }}
             onPointerDown={(e) => {
+              if (e.button !== 0) return;
               dragStartXRef.current = e.clientX;
               didDragRef.current = false;
+            }}
+            onPointerMove={(e) => {
+              if (dragStartXRef.current === null) return;
+              const distance = e.clientX - dragStartXRef.current;
+              if (!didDragRef.current) {
+                if (Math.abs(distance) < 6) return;
+                didDragRef.current = true;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                e.currentTarget.style.setProperty("--slide-duration", "0ms");
+              }
+              // Written straight to the DOM so dragging doesn't re-render React
+              e.currentTarget.style.setProperty("--drag", `${distance}px`);
             }}
             onPointerUp={(e) => {
               if (dragStartXRef.current === null) return;
               const distance = e.clientX - dragStartXRef.current;
-              dragStartXRef.current = null;
-              if (Math.abs(distance) < 60) return;
-              didDragRef.current = true;
-              step(distance < 0 ? 1 : -1);
+              endDrag();
+              if (Math.abs(distance) >= 60) step(distance < 0 ? 1 : -1);
             }}
+            onPointerCancel={endDrag}
             onPointerLeave={() => {
-              dragStartXRef.current = null;
+              // Once a drag is captured, pointerup arrives even outside the box
+              if (!didDragRef.current) endDrag();
             }}
             // A drag must not also count as a click on whatever it ended over
             onClickCapture={(e) => {
@@ -356,26 +371,44 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                   onClick={
                     offset === 0 ? undefined : () => step(offset < 0 ? -1 : 1)
                   }
-                  className={`grid w-[80%] justify-self-center transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  className={`grid w-[80%] justify-self-center transition-[transform,opacity] will-change-transform motion-reduce:transition-none ${
                     offset === 0 ? "" : "cursor-pointer"
                   }`}
                   style={{
                     // All cards share one grid cell and are spread out from the centre
                     gridArea: "1 / 1",
-                    transform: `translateX(calc(${offset} * (100% + 20px))) scale(${offset === 0 ? 1 : 0.94})`,
+                    transform: `translateX(calc(${offset} * (100% + 20px) + var(--drag, 0px))) scale(${offset === 0 ? 1 : 0.94})`,
                     opacity: offset === 0 ? 1 : 0.4,
+                    transitionDuration: "var(--slide-duration, 800ms)",
+                    transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
                   }}
                 >
+                  {/* Background image */}
+                  {project.img && (
+                    <Image
+                      src={project.img}
+                      alt=""
+                      fill
+                      unoptimized
+                      draggable={false}
+                      className="pointer-events-none select-none object-cover rounded-[28px]"
+                    />
+                  )}
+                  {/* Darken the image, mostly behind the text on the left */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, rgba(14, 12, 11, 0.55) 0%, rgba(14, 12, 11, 0.42) 50%, rgba(14, 12, 11, 0.25) 100%)",
+                    }}
+                  />
                   <div
                     ref={(el) => {
                       if (el) el.inert = offset !== 0;
                     }}
                     className="relative rounded-[28px] p-10 lg:p-14 overflow-hidden"
                     style={{
-                      background:
-                        "linear-gradient(155deg, rgba(19, 16, 14, 0.92) 0%, rgba(12, 11, 10, 0.95) 100%)",
-                      backdropFilter: "blur(18px) saturate(125%)",
-                      WebkitBackdropFilter: "blur(18px) saturate(125%)",
                       border: "1px solid rgba(255, 224, 204, 0.1)",
                       boxShadow: "inset 0 1px 0 rgba(255, 236, 220, 0.06)",
                     }}
@@ -556,6 +589,24 @@ export default function ProjectsSection({ projects }: ProjectsSectionProps) {
                     "inset 0 1px 0 rgba(255, 236, 220, 0.06), 0 24px 60px -24px rgba(0, 0, 0, 0.85)",
                 }}
               >
+                {project.img && (
+                  <Image
+                    src={project.img}
+                    alt=""
+                    fill
+                    unoptimized
+                    draggable={false}
+                    className="pointer-events-none select-none object-cover"
+                  />
+                )}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, rgba(14, 12, 11, 0.3) 0%, rgba(14, 12, 11, 0.52) 55%, rgba(14, 12, 11, 0.87) 100%)",
+                  }}
+                />
                 {/* Bottom orange radial glow */}
                 <div
                   aria-hidden="true"
