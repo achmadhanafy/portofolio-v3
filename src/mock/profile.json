@@ -144,6 +144,7 @@
   ],
   "work_experience": [
     {
+      "order": 4,
       "role": "Mobile Software Developer",
       "company": "CODE Development Indonesia",
       "location": "Jakarta, Indonesia",
@@ -187,6 +188,7 @@
       "url": "https://www.code.id/"
     },
     {
+      "order": 3,
       "role": "Mobile Developer (Freelance)",
       "company": "Farmbyte",
       "location": "Kuala Lumpur, Malaysia (Remote)",
@@ -222,6 +224,7 @@
       "url": "https://farmbyte.com/"
     },
     {
+      "order": 2,
       "role": "Frontend Developer",
       "company": "Paramatech",
       "location": "Jakarta, Indonesia",
@@ -265,6 +268,7 @@
       "url": "https://paramatech.id/"
     },
     {
+      "order": 1,
       "role": "Fullstack Developer",
       "company": "ASEAN Fintech Group",
       "location": "Semarang, Indonesia",
